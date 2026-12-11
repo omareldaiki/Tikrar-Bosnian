@@ -1,0 +1,1789 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F5C46">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Tekrar · Bosnian Tikrar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Reem+Kufi:wght@500;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one-column phone app — header, view content, big sticky dock at the bottom of each view */
+:root{color-scheme:light;
+  --paper:#EDF1EB; --surface:#F9FBF7; --ink:#13241D; --muted:#56675F; --line:#CFD9D1;
+  --accent:#A86F14; --accent-ink:#FFFFFF; --leaf:#1F5C46; --leaf-soft:#D5E7DC; --danger:#A23A2A;
+  --seg-a:#CFE3D7; --seg-b:#E7DDC6; --wave:#7D9488;
+  --f-quran:"Amiri Quran","Amiri","Noto Naskh Arabic","Scheherazade New",serif;
+  --f-display:"Reem Kufi","Hanken Grotesk",system-ui,sans-serif;
+  --f-ui:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --paper:#0E1512; --surface:#16201B; --ink:#E5ECE7; --muted:#97A79E; --line:#2C3A33;
+  --accent:#E0A64A; --accent-ink:#1B1206; --leaf:#78C9A6; --leaf-soft:#1E3A2E; --danger:#E5826F;
+  --seg-a:#1F3A2E; --seg-b:#3A3020; --wave:#7E968A; color-scheme:dark}}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-ui);line-height:1.5}
+.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:calc(14px + env(safe-area-inset-top,0px))}
+button,input,textarea{font:inherit;color:inherit}
+button,label.btn{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand .ar{font-family:var(--f-display);font-weight:700;font-size:2rem;color:var(--leaf);line-height:1}
+.brand .en{font-size:.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.btn{border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:.6rem 1rem;font-weight:700;font-size:1rem;
+  display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:52px;transition:background .12s}
+.btn:active{background:var(--leaf-soft)}
+.btn.primary:active{filter:brightness(.92);background:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.leaf{background:var(--leaf);border-color:var(--leaf);color:var(--paper)}
+.btn.ghost{background:transparent;border-color:transparent;padding-inline:.6rem}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,transparent);background:transparent}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.btn.small{min-height:44px;font-size:.9rem;padding:.4rem .8rem}
+main{flex:1;display:flex;flex-direction:column;gap:14px;padding-top:14px}
+.note{font-size:.88rem;color:var(--muted)}
+.banner{font-size:.9rem;padding:.65rem .85rem;border-radius:12px;background:var(--leaf-soft);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:130px}
+.label{font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700}
+.dock{position:sticky;bottom:0;z-index:5;background:var(--paper);border-top:1px solid var(--line);margin-top:auto;
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  display:flex;gap:8px}
+.dock .btn{flex:1;min-height:60px;padding-inline:.5rem}
+.dock,.dock *,.tapzone{touch-action:none}
+.listdock{position:fixed;left:0;right:0;bottom:0;margin:0;max-width:560px;margin-inline:auto}
+#listView{padding-bottom:100px}
+/* list */
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;min-height:72px}
+.item .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item .t{font-weight:700;font-size:1.05rem}
+.item .p{font-family:var(--f-quran);font-size:1.3rem;direction:rtl;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.chip{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;padding:.2rem .55rem;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.ok{color:var(--leaf);border-color:color-mix(in srgb,var(--leaf) 45%,transparent)}
+.chip.warn{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.empty{border:1.5px dashed var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--muted)}
+.hidden-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* player */
+.ph{display:flex;align-items:center;gap:6px}
+.ph h2{flex:1;min-width:0;margin:0;font-size:1.1rem;text-wrap:balance;overflow-wrap:anywhere}
+.tabs{display:flex;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.tabs button{flex:1;border:0;background:transparent;font-weight:700;min-height:50px;font-size:1rem}
+.tabs button[aria-selected="true"]{background:var(--leaf);color:var(--paper)}
+.mushaf{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:18px 12px;direction:rtl;text-align:center;
+  font-family:var(--f-quran);font-size:clamp(1.9rem,8vw,2.6rem);line-height:2.3}
+.w{display:inline;border:0;background:transparent;font:inherit;padding:0 .16em;margin:0 .03em;border-radius:.3em;line-height:inherit;color:var(--ink);transition:background .15s,color .15s}
+.w.sel{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.w.pick{box-shadow:inset 0 0 0 2px var(--accent)}
+.w.now{background:var(--leaf);color:var(--paper)}
+.w.next{box-shadow:inset 0 -4px 0 var(--accent)}
+.status{display:flex;justify-content:center;align-items:center;gap:10px;font-variant-numeric:tabular-nums;font-weight:700;min-height:28px;text-align:center}
+.status .count{color:var(--leaf)}
+.group{display:flex;flex-direction:column;gap:6px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.seg button{flex:1;border:0;background:transparent;font-weight:700;min-height:48px;font-variant-numeric:tabular-nums}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--leaf);color:var(--paper)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:.6rem .85rem;min-height:56px}
+.toggle input{width:24px;height:24px;accent-color:var(--leaf);flex:none}
+/* ruler */
+.ruler{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;overflow:hidden}
+.ruler canvas{display:block;width:100%;height:150px;touch-action:none}
+.rulerbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wordcard{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.wordhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wordhead .big{font-family:var(--f-quran);font-size:2rem;line-height:1.6;direction:rtl}
+.nudge{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+.nudge .ctl{display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr;gap:6px}
+.nudge .ctl button{min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-weight:700;font-size:1.05rem}
+.nudge .ctl button:active{background:var(--leaf-soft)}
+.nudge output{display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;font-weight:700}
+.tapbig{width:100%;min-height:110px;border-radius:20px;font-size:1.2rem}
+/* form */
+form{display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field input[type=text],.field textarea{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:.75rem .85rem;width:100%;font-size:1rem;min-height:52px}
+.field textarea{font-family:var(--f-quran);font-size:1.7rem;line-height:2;direction:rtl;min-height:140px;resize:vertical}
+audio.preview{width:100%}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:.7rem .85rem;border-radius:14px;border:1.5px solid var(--danger)}
+.rec.on{background:var(--danger);border-color:var(--danger);color:#fff}
+.rec .dot{width:11px;height:11px;border-radius:50%;background:currentColor}
+.rec.on .dot{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:.65rem 1rem;border-radius:12px;font-weight:600;z-index:20;max-width:calc(100% - 32px);text-align:center}
+@media (prefers-reduced-motion:reduce){.w,.btn{transition:none}.rec.on .dot{animation:none}}
+
+.track{display:flex;align-items:center;gap:10px}
+.track .seg{flex:1}
+.recblock{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.recblock h3{margin:0;font-size:1rem}
+.recblock .row .btn{background:var(--paper)}
+.recblock .row .btn.primary{background:var(--accent)}
+.recblock .row .btn.rec.on{background:var(--danger);border-color:var(--danger);color:#fff}
+.sgroup{display:flex;flex-direction:column;gap:8px}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px}
+.shead h3{margin:0;font-family:var(--f-display);font-weight:700;font-size:1.25rem;color:var(--leaf);min-width:0;overflow-wrap:anywhere}
+.shead .btn{min-height:46px}
+.anum{font-family:var(--f-quran);color:var(--accent);font-size:1.15em;white-space:nowrap}
+.ayahs{display:flex;flex-direction:column;gap:8px}
+.acard{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer}
+.acard.off{opacity:.55}
+.acard.on{border-color:var(--leaf);box-shadow:inset 0 0 0 2px var(--leaf)}
+.acard input{width:26px;height:26px;accent-color:var(--leaf);flex:none;margin-top:8px}
+.acard .atext{flex:1;min-width:0;font-family:var(--f-quran);font-size:1.6rem;line-height:2.1;direction:rtl;text-align:right}
+.acard .atext span.now{background:var(--leaf);color:var(--paper);border-radius:.3em}
+.acard .anote{font-family:var(--f-ui);font-size:.8rem;color:var(--muted);direction:ltr;text-align:left;line-height:1.4}
+.selbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.field-row{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.sname{font-family:var(--f-display);font-weight:700;font-size:1.3rem;color:var(--leaf);line-height:1.3}
+.acard{padding:0;align-items:stretch;gap:0;cursor:default}
+.acheck{display:flex;align-items:flex-start;padding:16px 6px 12px 14px}
+.acheck input{margin-top:6px}
+.abody{flex:1;min-width:0;border:0;background:transparent;text-align:start;padding:10px 14px 10px 6px;display:flex;flex-direction:column;gap:2px;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.abody .anote{display:flex;justify-content:space-between;gap:8px}
+details.panel>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::after{content:"▾";position:absolute;right:16px;color:var(--muted)}
+details.panel{position:relative}
+details.panel[open]>summary::after{content:"▴"}
+.student .admin-only{display:none!important}
+.acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.member{display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.member .who{flex:1;min-width:0;overflow-wrap:anywhere}
+.member .who b{display:block}
+.role{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:999px;padding:.2rem .6rem}
+.panel{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.checkrow{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600}
+.checkrow input{width:24px;height:24px;accent-color:var(--leaf);flex:none}
+.istiadha-ar{font-family:var(--f-quran);font-size:1.5rem;direction:rtl;text-align:right;line-height:2}
+.recorder .admin-strict,.student .admin-strict{display:none!important}
+.field-row{grid-template-columns:1fr 78px 78px}
+/* juz */
+.jnum{width:54px;height:54px;border-radius:16px;background:var(--leaf);color:var(--paper);display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:1.45rem;flex:none;font-variant-numeric:tabular-nums}
+.item .sub{font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.jar{font-family:var(--f-quran);font-size:1.35rem;color:var(--muted);line-height:1.6}
+.status .sub{display:block;font-weight:500;font-size:.82rem;color:var(--muted)}
+.status.stack{flex-direction:column;gap:0}
+/* panel */
+.ptabs button{font-size:.86rem;min-height:46px;padding:0 4px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.filters select{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:0 .6rem;font:inherit;width:100%;min-width:0}
+.rrow{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.rrow.wait{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.rtop{display:flex;align-items:center;gap:10px}
+.rplay{width:46px;height:46px;border-radius:50%;border:0;background:var(--leaf);color:var(--paper);font-size:1rem;flex:none;touch-action:manipulation}
+.rmeta{flex:1;min-width:0;overflow-wrap:anywhere}
+.rmeta b{display:block}
+.ractions{display:flex;gap:8px;flex-wrap:wrap}
+.ractions .btn{flex:1;min-height:44px;font-size:.9rem;min-width:0;padding-inline:.4rem}
+.gaphead{font-family:var(--f-display);font-weight:700;color:var(--leaf);font-size:1.1rem;margin-top:6px}
+.gaprow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:start;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:52px;font:inherit;color:inherit}
+.sjrow{display:flex;align-items:center;gap:10px;min-height:48px}
+.sjrow span{flex:1;min-width:0;font-weight:600}
+.sjrow input{width:76px;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);text-align:center;font:inherit;color:inherit}
+/* kids */
+.kid-hello{display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 0 2px}
+.kid-salam{font-family:var(--f-quran);font-size:2rem;color:var(--leaf);line-height:1.8}
+.kidlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kjuz{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px;font-family:var(--f-display);font-weight:700;color:var(--leaf);font-size:1.15rem}
+.kjuz .ar{font-family:var(--f-quran);font-weight:400;font-size:1.3rem}
+.kcard{border:0;border-radius:24px;padding:16px 10px 14px;background:var(--seg-a);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:138px;font:inherit;touch-action:manipulation}
+.kcard.alt{background:var(--seg-b)}
+.kcard:active{filter:brightness(.95)}
+.kcard .ar{font-family:var(--f-quran);font-size:2.2rem;line-height:1.7}
+.kcard .en{font-weight:700;font-size:1rem}
+.kcard .n{font-size:.8rem;color:var(--muted)}
+.kid-head{display:flex;align-items:center;gap:6px}
+.kid-titles{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding-right:72px}
+.kid-title{font-family:var(--f-quran);font-weight:400;font-size:2.1rem;line-height:1.6;margin:0;color:var(--leaf)}
+.kid-count{text-align:center;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.kid-ayah{background:var(--surface);border:1.5px solid var(--line);border-radius:26px;padding:22px 12px;direction:rtl;text-align:center;font-family:var(--f-quran);font-size:clamp(2.3rem,10.5vw,3.3rem);line-height:2.35}
+.kid-ayah .w{padding:0 .18em}
+.kid-hint{text-align:center;margin:0}
+.kid-nav{display:flex;gap:10px}
+.kid-nav .btn{flex:1;min-height:58px;font-size:1.05rem;border-radius:18px}
+.kid-dock .btn{min-height:76px;font-size:1.25rem;border-radius:22px}
+.kid-rec{display:flex;flex-direction:column;align-items:center;gap:6px}
+.kid-rec .seg{width:100%}
+.kid-who{text-align:center;margin:0;font-weight:600}
+.lblrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.reclist{display:flex;flex-direction:column;gap:8px}
+.recitem{display:flex;align-items:center;gap:10px;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.recitem .who{flex:1;min-width:0}
+.recitem .who b{display:block}
+
+/* ---------- Bosnian: pronunciation under each word, meaning under the ayah ---------- */
+.bs-tag{font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#6b6b6b);margin-inline-start:.5em;align-self:center}
+.kid-ayah.bs{line-height:1.5;display:flex;flex-wrap:wrap;justify-content:center;gap:.35em .15em;align-items:flex-start}
+.kid-ayah.bs .w{display:inline-flex;flex-direction:column;align-items:center;padding:.12em .22em;line-height:1.6}
+.kid-ayah.bs .w .tl{font-family:var(--f-ui,system-ui,sans-serif);font-size:.34em;line-height:1.2;direction:ltr;font-weight:600;color:var(--leaf);margin-top:.15em;white-space:nowrap}
+.kid-ayah.bs .w.now .tl{color:var(--paper)}
+.kid-ayah.bs.notl .w .tl{display:none}
+.kid-ayah.bs .anum{align-self:center}
+.bs-tr{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;margin:10px 0 0;font-size:1.05rem;line-height:1.55;text-align:left}
+.bs-tr .src{display:block;font-size:.75rem;color:var(--muted,#6b6b6b);margin-top:6px}
+.bs-toggles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="ar" lang="ar">تكرار</span><span class="en">Tekrar</span><span class="bs-tag">Bosanski</span></div>
+    <div class="acct"><span class="role" id="roleChip" hidden></span>
+      <button class="btn small" id="teamBtn" type="button" hidden>Panel</button>
+      <button class="btn small" id="dlBtn" type="button" hidden>Download</button>
+      <button class="btn small" id="authBtn" type="button">Teacher sign in</button></div>
+  </header>
+  <div class="banner" id="dlNote" hidden style="margin-top:10px;overflow-wrap:anywhere"></div>
+
+  <!-- LIST -->
+  <main id="listView">
+    <div class="banner" id="storeNote" hidden></div>
+    <div class="list" id="list"></div>
+    <details class="panel admin-only admin-strict" id="openersPanel">
+      <summary><b>Opening recitations</b><span class="note">A'udhu billahi and Bismillah, recorded once</span></summary>
+      <div class="group" style="gap:10px;margin-top:10px">
+        <div class="recblock" data-track="istiadha">
+          <h3>A'udhu billahi</h3>
+          <div class="istiadha-ar" lang="ar">أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ</div>
+          <div class="row">
+            <button class="btn primary rec" type="button"><span class="dot"></span><span class="recLabel">Record</span></button>
+            <label class="btn">Choose file<input class="hidden-input" type="file" accept="audio/*"></label>
+          </div>
+          <span class="note aname"></span>
+          <audio class="preview" controls hidden></audio>
+        </div>
+        <div class="recblock" data-track="basmala">
+          <h3>Bismillah</h3>
+          <div class="istiadha-ar" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+          <div class="row">
+            <button class="btn primary rec" type="button"><span class="dot"></span><span class="recLabel">Record</span></button>
+            <label class="btn">Choose file<input class="hidden-input" type="file" accept="audio/*"></label>
+          </div>
+          <span class="note aname"></span>
+          <audio class="preview" controls hidden></audio>
+        </div>
+      </div>
+    </details>
+    <div class="group"><span class="label admin-only admin-strict" id="shareLabel">Files</span>
+      <div class="row">
+        <button class="btn admin-only admin-strict" id="exportBtn" type="button">⇪ Export…</button>
+        <label class="btn admin-only admin-strict" for="importIn">⇪ Upload offline file<input class="hidden-input" type="file" id="importIn" accept=".json,application/json"></label>
+      </div>
+      <div class="panel admin-only" id="exportPanel" hidden>
+        <span class="label">Surahs to export, one file each</span>
+        <div id="exportList"></div>
+        <label class="checkrow" for="exCombined"><input type="checkbox" id="exCombined" checked><span>Also make one combined file (tikrar-library.json)</span></label>
+        <div class="row"><button class="btn primary" id="exGo" type="button">Export files</button><button class="btn" id="exCancel" type="button">Cancel</button></div>
+        <span class="note">Each file is named after its surah, like Al-Fatiha.json. The combined file is tikrar-library.json, ready for GitHub. A'udhu billahi and Bismillah go into every file.</span>
+      </div>
+      <span class="note admin-only admin-strict" id="shareNote">Export makes JSON files for the offline and student versions. Upload offline file puts recordings from the offline Tikrar online. Students just open this page and listen.</span>
+    </div>
+    <div class="dock listdock admin-only"><button class="btn primary" id="addBtn" type="button">+ Add verse</button></div>
+  </main>
+
+  <!-- PLAYER -->
+  <main id="playerView" hidden>
+    <div class="ph">
+      <button class="btn ghost" id="backBtn" type="button">← Verses</button>
+      <h2 id="pTitle"></h2>
+      <button class="btn ghost admin-only" id="editBtn" type="button">Edit</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabPractice" aria-selected="true">Practice</button>
+      <button type="button" role="tab" id="tabAdjust" class="admin-only" aria-selected="false">Adjust words</button>
+    </div>
+    <div class="group"><span class="label">Recording</span><div class="seg" id="segTrack"></div></div>
+    <span class="note" id="byLine"></span>
+    <div class="banner" id="pNote" hidden></div>
+    <div class="mushaf" id="mushaf" lang="ar"></div>
+    <div class="status" id="status" aria-live="polite"></div>
+
+    <!-- practice -->
+    <section id="practice" class="group" style="gap:14px">
+      <div class="group"><span class="label">Repeat each time</span><div class="seg" id="segRepeat"></div></div>
+      <div class="group"><span class="label">Speed</span><div class="seg" id="segSpeed"></div></div>
+      <div class="group"><span class="label">Pause between repeats</span><div class="seg" id="segGap"></div></div>
+      <label class="toggle" for="rangeTog"><span><b>Range mode</b><br><span class="note">Tap the first word, then the last word</span></span><input type="checkbox" id="rangeTog"></label>
+      <p class="note">Tap a word to repeat just that word. <b>▶ Verse</b> repeats the whole ayah. <b>Teach</b> repeats each word from the slow recording, then the whole ayah from the recitation.</p>
+      <div class="dock">
+        <button class="btn primary" id="playVerse" type="button">▶ Verse</button>
+        <button class="btn leaf" id="playSteps" type="button">Teach</button>
+        <button class="btn" id="stopBtn" type="button" disabled>■ Stop</button>
+      </div>
+    </section>
+
+    <!-- adjust -->
+    <section id="adjust" class="group" style="gap:12px" hidden>
+      <div class="rulerbar"><span class="label">Ruler · drag the handles</span>
+        <button class="btn small" id="zoomBtn" type="button">Zoom in</button></div>
+      <div class="ruler"><canvas id="wave" aria-label="Recording timeline with word sections"></canvas></div>
+      <div class="wordcard">
+        <div class="wordhead"><span class="note" id="wIdx"></span><span class="big" id="wBig" lang="ar"></span></div>
+        <div class="nudge">
+          <span class="label">Start</span>
+          <div class="ctl">
+            <button type="button" data-k="s" data-d="-0.1" aria-label="Start much earlier">‹‹</button>
+            <button type="button" data-k="s" data-d="-0.02" aria-label="Start a little earlier">‹</button>
+            <output id="sOut">0.00</output>
+            <button type="button" data-k="s" data-d="0.02" aria-label="Start a little later">›</button>
+            <button type="button" data-k="s" data-d="0.1" aria-label="Start much later">››</button>
+          </div>
+          <span class="label">End</span>
+          <div class="ctl">
+            <button type="button" data-k="e" data-d="-0.1" aria-label="End much earlier">‹‹</button>
+            <button type="button" data-k="e" data-d="-0.02" aria-label="End a little earlier">‹</button>
+            <output id="eOut">0.00</output>
+            <button type="button" data-k="e" data-d="0.02" aria-label="End a little later">›</button>
+            <button type="button" data-k="e" data-d="0.1" aria-label="End much later">››</button>
+          </div>
+        </div>
+        <span class="note">‹ moves earlier, › moves later. Changes save by themselves.</span>
+        <label class="toggle" for="autoPlay"><span>Play the word after each change</span><input type="checkbox" id="autoPlay" checked></label>
+      </div>
+      <div class="group"><span class="label">Set all words at once</span>
+        <div class="row">
+          <button class="btn" id="autoBtn" type="button">Find words automatically</button>
+          <button class="btn" id="markBtn" type="button">Tap along</button>
+        </div>
+        <span class="note">"Find words" works best on the slow recording, where you pause between words.</span>
+      </div>
+      <div id="markPanel" hidden class="group">
+        <p class="note">Listen, and tap the big button the moment each underlined word begins.</p>
+        <button class="btn primary tapbig tapzone" id="tapBtn" type="button">Start listening</button>
+        <button class="btn" id="markCancel" type="button">Cancel</button>
+      </div>
+      <div class="dock" id="adjDock">
+        <button class="btn" id="prevW" type="button">‹ Prev</button>
+        <button class="btn primary" id="playW" type="button">▶ Play word</button>
+        <button class="btn" id="nextW" type="button">Next ›</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- SURAH -->
+  <main id="surahView" hidden>
+    <div class="ph">
+      <button class="btn ghost" id="sBack" type="button">← Juz</button>
+      <h2 id="sTitle" class="sname"></h2>
+      <button class="btn ghost admin-only" id="sAdd" type="button">+ Ayah</button>
+    </div>
+    <div class="selbar"><span class="label" id="selCount"></span>
+      <div style="display:flex;gap:6px"><button class="btn small" id="selAll" type="button">All</button><button class="btn small" id="selNone" type="button">None</button></div></div>
+    <p class="note" style="margin:0">Tick the ayahs to play together. Tap an ayah's text to practise it word by word.</p>
+    <div class="group"><span class="label">Reciter</span><div class="seg" id="segSRec"></div></div>
+    <div class="ayahs" id="ayahs"></div>
+    <label class="toggle" for="istTog"><span><b>Start with A'udhu billahi</b><br><span class="note"></span></span><input type="checkbox" id="istTog"></label>
+    <label class="toggle" for="basTog"><span><b>Then Bismillah</b><br><span class="note"></span></span><input type="checkbox" id="basTog"></label>
+    <details class="panel" id="sSettings">
+      <summary><b>Repeat settings</b><span class="note" id="sSum"></span></summary>
+      <div class="group" style="gap:12px;margin-top:10px">
+        <div class="group"><span class="label">Your recording</span><div class="seg" id="segSTrack"></div></div>
+        <div class="group"><span class="label">Repeat each ayah before moving on</span><div class="seg" id="segEach"></div></div>
+        <div class="group"><span class="label">Then repeat the selected ayahs</span><div class="seg" id="segRounds"></div></div>
+        <div class="group"><span class="label">Pause between</span><div class="seg" id="segSGap"></div></div>
+        <div class="group"><span class="label">Speed</span><div class="seg" id="segSSpeed"></div></div>
+      </div>
+    </details>
+    <div class="status" id="sStatus" aria-live="polite"></div>
+    <button class="btn danger admin-only admin-strict" id="sDelete" type="button">Delete this whole surah</button>
+    <div class="dock">
+      <button class="btn primary" id="sPlay" type="button">▶ Play selected</button>
+      <button class="btn" id="sStop" type="button" disabled>■ Stop</button>
+    </div>
+  </main>
+
+  <!-- PASSCODE GATE -->
+  <main id="gateView" hidden>
+    <div class="panel" style="margin-top:24px;gap:14px">
+      <h2 class="sname" style="margin:0">Welcome to Tikrar</h2>
+      <p class="note" id="gateMsg" style="margin:0">Enter the passcode your teacher gave you.</p>
+      <div class="field"><label class="label" for="gateCode">Passcode</label>
+        <input type="text" id="gateCode" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Passcode" style="font-size:1.2rem;letter-spacing:.08em"></div>
+      <button class="btn primary" id="gateGo" type="button">Open Tikrar</button>
+      <p class="note" style="margin:0">Teachers: tap <b>Teacher sign in</b> at the top.</p>
+    </div>
+  </main>
+
+  <!-- JUZ -->
+  <main id="juzView" hidden>
+    <div class="ph">
+      <button class="btn ghost" id="jBack" type="button">← All juz</button>
+      <h2 id="jTitle" class="sname"></h2>
+    </div>
+    <div class="selbar"><span class="label" id="jSelCount"></span>
+      <div style="display:flex;gap:6px"><button class="btn small" id="jAll" type="button">All</button><button class="btn small" id="jNone" type="button">None</button></div></div>
+    <p class="note" style="margin:0">Tick the surahs to play back to back. Tap a surah's name to open its ayahs.</p>
+    <div class="group"><span class="label">Reciter</span><div class="seg" id="segJRec"></div></div>
+    <div class="ayahs" id="jSurahs"></div>
+    <label class="toggle" for="jIst"><span><b>Start with A'udhu billahi</b><br><span class="note"></span></span><input type="checkbox" id="jIst"></label>
+    <label class="toggle" for="jBas"><span><b>Bismillah before each surah</b><br><span class="note"></span></span><input type="checkbox" id="jBas"></label>
+    <details class="panel" id="jSettings">
+      <summary><b>Repeat settings</b><span class="note" id="jSum"></span></summary>
+      <div class="group" style="gap:12px;margin-top:10px">
+        <div class="group"><span class="label">Your recording</span><div class="seg" id="segJTrack"></div></div>
+        <div class="group"><span class="label">Repeat each ayah before moving on</span><div class="seg" id="segJEach"></div></div>
+        <div class="group"><span class="label">Repeat each surah</span><div class="seg" id="segJSurah"></div></div>
+        <div class="group"><span class="label">Then repeat the whole selection</span><div class="seg" id="segJRounds"></div></div>
+        <div class="group"><span class="label">Pause between</span><div class="seg" id="segJGap"></div></div>
+        <div class="group"><span class="label">Speed</span><div class="seg" id="segJSpeed"></div></div>
+      </div>
+    </details>
+    <div class="status stack" id="jStatus" aria-live="polite"></div>
+    <div class="dock">
+      <button class="btn primary" id="jPlay" type="button">▶ Play selected</button>
+      <button class="btn" id="jStop" type="button" disabled>■ Stop</button>
+    </div>
+  </main>
+
+  <!-- CONTROL PANEL (admin) -->
+  <main id="panelView" hidden>
+    <div class="ph"><button class="btn ghost" id="panelBack" type="button">← All juz</button><h2>Control panel</h2></div>
+    <div class="tabs ptabs" role="tablist">
+      <button type="button" role="tab" id="ptRec" aria-selected="true">Recordings</button>
+      <button type="button" role="tab" id="ptGaps" aria-selected="false">Gaps</button>
+      <button type="button" role="tab" id="ptTeam" aria-selected="false">Team</button>
+      <button type="button" role="tab" id="ptSet" aria-selected="false">Settings</button>
+    </div>
+    <section id="pp-rec" class="group" style="gap:10px">
+      <div class="filters">
+        <select id="fJ" aria-label="Juz"></select>
+        <select id="fS" aria-label="Surah"></select>
+        <select id="fB" aria-label="Recorded by"></select>
+        <select id="fSt" aria-label="Status"></select>
+      </div>
+      <div class="selbar"><span class="label" id="recCount"></span><button class="btn small" id="approveAll" type="button" hidden>Approve all waiting</button></div>
+      <div class="list" id="recList"></div>
+    </section>
+    <section id="pp-gaps" class="group" style="gap:8px" hidden>
+      <p class="note" id="gapSum" style="margin:0"></p>
+      <div class="list" id="gapList"></div>
+    </section>
+    <section id="pp-team" class="group" style="gap:10px" hidden>
+      <p class="note" style="margin:0">Sub-admins sign in with the Google account you add here. They can record and edit, but their new recordings wait for your approval before students hear them.</p>
+      <div class="panel">
+        <div class="field"><label class="label" for="tEmail">Google email</label><input type="text" id="tEmail" inputmode="email" autocomplete="off" placeholder="name@gmail.com"></div>
+        <div class="field"><label class="label" for="tName">Name</label><input type="text" id="tName" autocomplete="off" placeholder="e.g. Ustadh Ahmed"></div>
+        <button class="btn primary" id="tAdd" type="button">Add sub-admin</button>
+      </div>
+      <div class="list" id="teamList"></div>
+    </section>
+    <section id="pp-set" class="group" style="gap:12px" hidden>
+      <div class="panel">
+        <span class="label">Student passcode</span>
+        <p class="note" style="margin:0" id="codeNow">Loading…</p>
+        <div class="field"><label class="label" for="newCode">New passcode</label><input type="text" id="newCode" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="At least 4 characters"></div>
+        <button class="btn primary" id="codeSave" type="button">Change passcode</button>
+        <p class="note" style="margin:0">Changing it locks out everyone who used the old one until they enter the new one. Sub-admins don't need it.</p>
+      </div>
+      <div class="panel">
+        <span class="label">Repeats on the student screen</span>
+        <p class="note" style="margin:0">How many times a word or ayah plays when a student taps it.</p>
+        <div class="seg" id="segKid"></div>
+      </div>
+      <div class="panel">
+        <span class="label">Reciters</span>
+        <p class="note" style="margin:0">Students hear your recordings first. Where you haven't recorded an ayah yet, Al-Husary plays instead, and students can choose Al-Husary for everything.</p>
+        <div class="field"><label class="label" for="ownName">Your name as a reciter</label><input type="text" id="ownName" autocomplete="off" placeholder="e.g. Teacher"></div>
+        <button class="btn" id="ownNameSave" type="button">Save name</button>
+        <div class="reclist" id="recList2"></div>
+      </div>
+      <div class="panel">
+        <span class="label">Add surahs automatically</span>
+        <p class="note" style="margin:0">Adds the Arabic text of every ayah you don't have yet. Al-Husary's recitation plays for them until you record your own. Ayahs you already have are not touched.</p>
+        <button class="btn primary" id="addAmma" type="button">Add all of Juz 'Amma (An-Naba to An-Nas)</button>
+        <div class="field"><label class="label" for="addOne">Or add one surah (name or number)</label><input type="text" id="addOne" list="surahList" autocomplete="off" placeholder="e.g. Al-Mulk or 67"></div>
+        <button class="btn" id="addOneBtn" type="button">Add this surah</button>
+        <p class="note" id="addProg" style="margin:0"></p>
+      </div>
+      <div class="panel">
+        <span class="label">Surahs and juz</span>
+        <p class="note" style="margin:0">Change a number to move a surah to another juz.</p>
+        <div id="sjList" class="group"></div>
+      </div>
+      <div class="panel">
+        <span class="label">Backup</span>
+        <p class="note" style="margin:0">Saves every published recording, word timing, A'udhu billahi and Bismillah into one file. Keep it somewhere private, never on GitHub.</p>
+        <button class="btn primary" id="backupBtn" type="button">Back up everything</button>
+      </div>
+      <div class="panel">
+        <span class="label">Student screen</span>
+        <p class="note" style="margin:0">See exactly what students see.</p>
+        <button class="btn" id="previewKid" type="button">Preview student screen</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- KIDS: surah cards -->
+  <main id="kidHome" hidden>
+    <div class="kid-hello"><span class="kid-salam" lang="ar">بِسْمِ اللَّهِ</span><span class="note">Tap a surah to start</span></div>
+    <div class="kid-rec"><span class="label">Reciter</span><div class="seg" id="kidRec"></div></div>
+    <div class="kidlist" id="kidList"></div>
+    <button class="btn admin-only" id="kidExit" type="button">Exit student preview</button>
+  </main>
+
+  <!-- KIDS: one ayah at a time -->
+  <main id="kidSurah" hidden>
+    <div class="kid-head"><button class="btn ghost" id="kBack" type="button">‹ Surahs</button>
+      <div class="kid-titles"><h2 id="kTitle" class="kid-title" lang="ar"></h2><span class="note" id="kSub"></span></div></div>
+    <div class="kid-count" id="kCount"></div>
+    <p class="note kid-who" id="kWho"></p>
+    <div class="kid-ayah bs" id="kAyah" lang="ar"></div>
+    <div class="bs-toggles"><button class="btn small" id="bsTlBtn" type="button" aria-pressed="true">Pronunciation</button><button class="btn small" id="bsTrBtn" type="button" aria-pressed="true">Meaning</button></div>
+    <p class="bs-tr" id="bsTr" lang="bs" hidden></p>
+    <p class="note kid-hint">Tap any word to hear it again.</p>
+    <div class="kid-nav"><button class="btn" id="kPrev" type="button">‹ Previous</button><button class="btn" id="kNext" type="button">Next ›</button></div>
+    <div class="dock kid-dock">
+      <button class="btn primary" id="kListen" type="button">▶ Listen</button>
+      <button class="btn leaf" id="kWords" type="button">Word by word</button>
+    </div>
+  </main>
+
+  <!-- EDIT -->
+  <main id="editView" hidden>
+    <div class="ph"><button class="btn ghost" id="editBack" type="button">← Cancel</button><h2 id="eHead">Add verse</h2></div>
+    <form id="form">
+      <div class="banner" id="draftNote" hidden>Your new recordings are saved as drafts. Students hear them after the admin approves them.</div>
+      <div class="field-row">
+        <div class="field"><label class="label" for="fSurah">Surah</label>
+          <input type="text" id="fSurah" list="surahList" placeholder="e.g. Al-Fatiha" autocomplete="off" required></div>
+        <div class="field"><label class="label" for="fAyah">Ayah</label>
+          <input type="text" id="fAyah" inputmode="numeric" placeholder="2"></div>
+        <div class="field"><label class="label" for="fJuz">Juz</label>
+          <input type="text" id="fJuz" inputmode="numeric" placeholder="30"></div>
+      </div>
+      <datalist id="surahList"></datalist>
+      <div class="field"><div class="lblrow"><label class="label" for="fText">Verse text (Arabic)</label><button class="btn small" id="getText" type="button">Fill in the text</button></div>
+        <textarea id="fText" lang="ar" dir="rtl" placeholder="اكتب الآية هنا" required></textarea>
+        <span class="note">Put a space between words. Each word becomes tappable.</span></div>
+
+      <div class="recblock" data-track="word">
+        <h3>1 · Word by word (slow)</h3>
+        <span class="note">Say each word on its own with a short pause: الْحَمْدُ … لِلَّهِ … رَبِّ … الْعَالَمِينَ</span>
+        <div class="row">
+          <button class="btn primary rec" type="button"><span class="dot"></span><span class="recLabel">Record</span></button>
+          <label class="btn">Choose file<input class="hidden-input" type="file" accept="audio/*"></label>
+        </div>
+        <span class="note aname"></span>
+        <audio class="preview" controls hidden></audio>
+      </div>
+
+      <div class="recblock" data-track="recite">
+        <h3>2 · Recitation (normal)</h3>
+        <span class="note">Recite the ayah normally, joined the way it is read.</span>
+        <div class="row">
+          <button class="btn primary rec" type="button"><span class="dot"></span><span class="recLabel">Record</span></button>
+          <label class="btn">Choose file<input class="hidden-input" type="file" accept="audio/*"></label>
+        </div>
+        <span class="note aname"></span>
+        <audio class="preview" controls hidden></audio>
+      </div>
+      <span class="note">You can add just one recording now and the other later.</span>
+
+      <div id="delWrap" hidden>
+        <button class="btn danger" id="delBtn" type="button">Delete verse</button>
+        <div class="confirm" id="delConfirm" hidden><span>Delete this verse and its recordings?</span>
+          <button class="btn danger small" id="delYes" type="button">Delete</button><button class="btn small" id="delNo" type="button">Keep</button></div>
+      </div>
+      <div class="dock"><button class="btn primary" type="button" id="saveBtn">Save verse</button></div>
+    </form>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+<audio id="audio" preload="auto"></audio>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+import {getStorage,ref,uploadBytes,getDownloadURL,deleteObject} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-storage.js";
+const app=initializeApp({
+  apiKey:"AIzaSyCjuSVBvqZ7Q30d8ZEC4uWkT1K4-N_LLU8",
+  authDomain:"tikrar-5e389.firebaseapp.com",
+  projectId:"tikrar-5e389",
+  storageBucket:"tikrar-5e389.firebasestorage.app",
+  messagingSenderId:"848034650258",
+  appId:"1:848034650258:web:cd2060e7d39ef0da986e4b"
+});
+let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});}catch(e){db=getFirestore(app);} // keeps a copy on the phone so it opens with no internet
+window.__fb={auth:getAuth(app),db,st:getStorage(app),GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,onAuthStateChanged,
+  collection,doc,getDoc,setDoc,deleteDoc,onSnapshot,ref,uploadBytes,getDownloadURL,deleteObject};
+window.dispatchEvent(new Event('fb-ready'));
+</script>
+
+<script>
+(function(){
+let STUDENT=true;
+const CLOUD=true;
+const $=s=>document.querySelector(s);
+document.body.classList.add('student');
+const audio=$('#audio');
+const TRACKS={word:'Word by word',recite:'Recitation',hm:'Al-Husary'};
+/* ---------- reciters: your own recordings first, then famous reciters, ayah by ayah ---------- */
+const EXT={hm:{name:"Al-Husary · Mu'allim",short:'Al-Husary',folder:'Husary_Muallim_128kbps'}};
+const AYAH_COUNTS=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+function pad3(x){return String(x).padStart(3,'0');}
+function extUrl(key,n,a){return 'https://everyayah.com/data/'+EXT[key].folder+'/'+pad3(n)+pad3(a)+'.mp3';}
+function ownName(){return (settings&&settings.ownName)||'Teacher';}
+function tname(k){return k==='hm'?'Al-Husary':TRACKS[k].toLowerCase();}
+const EXAMPLE={id:'example',title:'Al-Fatiha 1 · example',surah:'Al-Fatiha',ayah:1,text:'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',tracks:{word:null,recite:null},example:true,created:0};
+const NO_AUDIO_TXT='No recording yet. Tap Record, or choose an audio file you already have.';
+
+/* Reliable taps: fire on finger-up, even if the finger moved slightly (Chrome otherwise treats it as a scroll and drops the tap) */
+let lastTap={t:0,el:null};
+// After a tap opens a new screen, the browser's delayed "click" can land on whatever is now under the finger. Swallow it.
+document.addEventListener('click',e=>{if(e.isTrusted&&Date.now()-lastTap.t<700&&!(lastTap.el&&lastTap.el.contains(e.target))){e.preventDefault();e.stopPropagation();}},true);
+function onTap(el,fn){if(!el)return;let down=null;
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;down={x:e.clientX,y:e.clientY};});
+  el.addEventListener('pointercancel',()=>{down=null;});
+  el.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;
+    if(d<40&&!el.disabled){el._t=Date.now();lastTap={t:el._t,el};e.preventDefault();fn(e);}});
+  el.addEventListener('click',e=>{if(el._t&&Date.now()-el._t<800)return;if(!el.disabled)fn(e);});}
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600);}
+
+/* ---------- cloud storage (Firebase) ---------- */
+let FB=null,me=null,role='guest';const urlCache={};
+try{Object.assign(urlCache,JSON.parse(localStorage.getItem('tikrar-urls')||'{}'))}catch(e){}
+function saveUrls(){try{localStorage.setItem('tikrar-urls',JSON.stringify(urlCache))}catch(e){}}
+const fbReady=new Promise(r=>{if(window.__fb)return r(window.__fb);window.addEventListener('fb-ready',()=>r(window.__fb),{once:true});setTimeout(()=>r(window.__fb||null),20000);});
+function storeWarn(msg){const n=$('#storeNote');n.hidden=false;n.textContent=msg||"Can't reach Tikrar online right now. Check your internet connection and reload.";}
+function vdoc(id){return FB.doc(FB.db,'verses',id);}
+function envInts(env){if(!env||!env.length)return null;let p=0;for(const x of env)if(x>p)p=x;p=p||1;return Array.from(env,x=>Math.round(x/p*255));}
+function trackToDoc(t){if(!t||!t.path)return null;return{path:t.path,duration:t.duration||0,env:t.envInts||(t.env?envInts(t.env):null),marks:t.marks||null,approx:!!t.approx,by:t.by||null,at:t.at||null,contentType:t.contentType||''};}
+function trackFromDoc(t){if(!t||!t.path)return null;return{...t,envInts:t.env||null,env:t.env?Float32Array.from(t.env,x=>x/255):null};}
+function verseToDoc(v){return{surah:v.surah||'',ayah:v.ayah??null,juz:v.juz||null,extMarks:v.extMarks||null,title:v.title||'',text:v.text||'',created:v.created||Date.now(),updated:Date.now(),
+  updatedBy:me?{uid:me.uid,name:me.displayName||me.email,email:me.email}:null,tracks:{word:trackToDoc(v.tracks.word),recite:trackToDoc(v.tracks.recite)}};}
+function verseFromDoc(id,d){return{id,surah:d.surah,ayah:d.ayah??null,juz:d.juz||null,extMarks:d.extMarks||null,title:d.title,text:d.text||'',created:d.created||0,tracks:{word:trackFromDoc(d.tracks&&d.tracks.word),recite:trackFromDoc(d.tracks&&d.tracks.recite)}};}
+async function trackUrl(t){if(!t)throw 0;if(t.url)return t.url;if(!urlCache[t.path]){urlCache[t.path]=await FB.getDownloadURL(FB.ref(FB.st,t.path));saveUrls();}return urlCache[t.path];}
+async function putVerse(v){if(STUDENT||!FB)return;try{await FB.setDoc(vdoc(v.id),verseToDoc(v));}catch(e){toast("Couldn't save online: "+(e.code||'error'));throw e;}}
+async function delVerse(id){const v=verses.find(x=>x.id===id);await FB.deleteDoc(vdoc(id));
+  if(v){for(const k of ['word','recite']){if(v.tracks[k])try{await FB.deleteObject(FB.ref(FB.st,v.tracks[k].path))}catch(e){}
+      if(v.drafts&&v.drafts[k])try{await FB.deleteObject(FB.ref(FB.st,v.drafts[k].path))}catch(e){}}
+    if(v.drafts)try{await FB.deleteDoc(FB.doc(FB.db,'drafts',id))}catch(e){}}}
+/* drafts: a sub-admin's new recording waits here until the admin approves it */
+function trk(v,k){if(k==='hm')return extTrack(v,'hm');return (!STUDENT&&v.drafts&&v.drafts[k])||(v.tracks&&v.tracks[k])||null;}
+function extAvail(v){if(!v||v.example)return false;const i=surahInfo(v.surah);return !!(i&&v.ayah!=null&&v.ayah>=1&&v.ayah<=AYAH_COUNTS[i.n-1]);}
+function extTrack(v,key){if(!extAvail(v))return null;v._ext=v._ext||{};if(v._ext[key])return v._ext[key];const i=surahInfo(v.surah),em=v.extMarks||{};
+  return v._ext[key]={ext:key,url:extUrl(key,i.n,v.ayah),marks:em[key]||null,approx:em[key]?!!em[key+'Approx']:true,duration:em[key+'Dur']||0,env:null,by:{name:EXT[key].name}};}
+function bareAr(w){return String(w).normalize('NFKD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[ٱأإآ]/g,'ا');}
+function lenSplit(d,ws){const wt=ws.map(w=>bareAr(w).replace(/\s/g,'').length+1),tot=wt.reduce((a,b)=>a+b,0)||1;const lead=Math.min(0.25,d*0.03),span=Math.max(0.1,d-lead-0.05);
+  let t=lead;return wt.map(w=>{const s=t;t+=span*w/tot;return{s,e:t};});}
+async function ensureDur(t){if(t&&!t.duration)t.duration=await probeDuration(await trackUrl(t));return t;}
+function isDraft(v,k){return !STUDENT&&!!(v.drafts&&v.drafts[k]);}
+function hasPub(v){return !!(v.tracks&&(v.tracks.word||v.tracks.recite));}
+let draftsMap={};
+function attachDrafts(){for(const v of verses)v.drafts=draftsMap[v.id]||null;}
+async function putDraft(v){const d=v.drafts||{};const doc={word:trackToDoc(d.word),recite:trackToDoc(d.recite)};
+  if(!doc.word&&!doc.recite){await FB.deleteDoc(FB.doc(FB.db,'drafts',v.id));return;}
+  await FB.setDoc(FB.doc(FB.db,'drafts',v.id),{...doc,surah:v.surah||'',ayah:v.ayah??null,updated:Date.now(),by:me?{name:me.displayName||me.email,email:me.email}:null});}
+function saveTrack(v,k){if(k==='hm'){const t=extTrack(v,'hm');if(!t)return Promise.resolve();v.extMarks={...(v.extMarks||{}),hm:t.marks,hmApprox:!!t.approx,hmDur:t.duration||0};}
+  return (isDraft(v,k)?putDraft(v):putVerse(v)).catch(e=>toast("Couldn't save: "+(e&&e.code||'error')));}
+function extOf(type){return /wav/.test(type)?'wav':/mpeg|mp3/.test(type)?'mp3':/ogg/.test(type)?'ogg':/webm/.test(type)?'webm':/aac/.test(type)?'aac':'m4a';}
+async function resample(buf,sr){if(buf.sampleRate<=sr||!window.OfflineAudioContext)return buf;try{const oc=new OfflineAudioContext(1,Math.ceil(buf.duration*sr),sr);
+  const src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();return await oc.startRendering();}catch(e){return buf;}}
+async function uploadTrack(vid,k,blob){
+  let a=blob,buf=await decode(blob);
+  if(blob.recorded&&buf){buf=await resample(buf,24000);a=toWav(buf);} // recorded clips become WAV so word jumps are exact
+  const env=buf?envelope(buf):null;let duration=buf?buf.duration:0;
+  if(!duration){const u=URL.createObjectURL(a);duration=await probeDuration(u);URL.revokeObjectURL(u);}
+  const type=a.type||'audio/mp4',path='audio/'+vid+'/'+k+'-'+Date.now()+'.'+extOf(type);
+  await FB.uploadBytes(FB.ref(FB.st,path),a,{contentType:type,cacheControl:'public,max-age=31536000'});
+  return{path,duration,env,envInts:envInts(env),marks:null,approx:true,by:{uid:me.uid,name:me.displayName||me.email,email:me.email},at:Date.now(),contentType:type};}
+function byText(t){if(t&&t.ext)return 'Recited by '+EXT[t.ext].name+' (EveryAyah)';if(!t||!t.by)return '';const d=t.at?new Date(t.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';return 'Recorded by '+(t.by.name||t.by.email)+(d?' · '+d:'');}
+async function roleOf(u){if(!u)return 'guest';if(u.isAnonymous)return 'member';const e=(u.email||'').toLowerCase();
+  try{if((await FB.getDoc(FB.doc(FB.db,'admins',e))).exists())return 'admin';}catch(err){}
+  try{const d=await FB.getDoc(FB.doc(FB.db,'team',e));return d.exists()?'recorder':'listener';}catch(err){return 'listener';}}
+function applyRole(){STUDENT=!(role==='admin'||role==='recorder');document.body.classList.toggle('student',STUDENT);document.body.classList.toggle('recorder',role==='recorder');if(STUDENT)kidPreview=false;
+  const chip=$('#roleChip');chip.hidden=role==='guest'||role==='member';chip.textContent={admin:'Admin',recorder:'Sub-admin',listener:'Listener'}[role]||'';
+  $('#authBtn').textContent=me&&!me.isAnonymous?'Sign out':'Teacher sign in';$('#teamBtn').hidden=role!=='admin';
+  if(STUDENT&&tab==='adjust')setTab('practice');
+  const vis=curView();
+  if(STUDENT&&!['gateView','kidHome','kidSurah'].includes(vis))showHome();
+  else if(!STUDENT&&!kidPreview&&['gateView','kidHome','kidSurah'].includes(vis))showHome();
+  renderList();renderOpeners();if(cur&&!STUDENT)notes();}
+let unsubTeam=null;
+async function cloudInit(){
+  FB=await fbReady;if(!FB){storeWarn();return;}
+  FB.onAuthStateChanged(FB.auth,async u=>{me=u;role=await roleOf(u);applyRole();watchTeam();if(!joining)startData();});
+}
+/* data is only readable by the team or by someone who entered the current passcode (checked by Firebase rules) */
+let unsubData=[],joining=false,dataOk=false;
+function stopData(){unsubData.forEach(f=>f());unsubData=[];dataOk=false;}
+function lockOut(msg){stopData();stop();verses=[];draftsMap={};OP.istiadha=OP.basmala=null;$('#gateMsg').textContent=msg||'Enter the passcode your teacher gave you.';show('gateView');}
+function startData(){stopData();
+  if(!me)return lockOut();
+  unsubData.push(FB.onSnapshot(FB.collection(FB.db,'verses'),snap=>{const list=[];snap.forEach(d=>list.push(verseFromDoc(d.id,d.data())));
+      const first=!dataOk;dataOk=true;verses=list.sort((a,b)=>a.created-b.created);attachDrafts();$('#storeNote').hidden=true;
+      if(first&&curView()==='gateView')showHome();renderList();},
+    err=>{if(err.code==='permission-denied')lockOut(role==='listener'||role==='member'?(lastCodeWorked()?'The passcode has changed. Ask your teacher for the new one.':'Enter the passcode your teacher gave you.'):undefined);else storeWarn("Couldn't load the recordings ("+(err.code||'error')+").");}));
+  for(const key of ['istiadha','basmala'])unsubData.push(FB.onSnapshot(FB.doc(FB.db,'meta',key),d=>{const t=d.exists()?trackFromDoc(d.data().track):null;OP[key]=t?{id:key,text:OPENERS[key].text,tracks:{word:null,recite:t}}:null;renderOpeners();if(!$('#surahView').hidden)openerToggles();if(!$('#juzView').hidden)jOpeners();},()=>{}));
+  unsubData.push(FB.onSnapshot(FB.doc(FB.db,'config','settings'),d=>{settings=Object.assign({kidRepeat:3},d.exists()?d.data():{});if(!$('#panelView').hidden&&pTab==='set')renderSettings();},()=>{}));
+  if(role==='admin'||role==='recorder')unsubData.push(FB.onSnapshot(FB.collection(FB.db,'drafts'),snap=>{draftsMap={};
+    snap.forEach(d=>{const x=d.data();draftsMap[d.id]={word:trackFromDoc(x.word),recite:trackFromDoc(x.recite)};});attachDrafts();renderList();},()=>{}));
+}
+function lastCodeWorked(){try{return localStorage.getItem('tikrar-joined')==='1'}catch(e){return false}}
+async function joinWithCode(){const code=$('#gateCode').value.trim();if(!code){toast('Type the passcode.');return;}
+  if(!FB)return storeWarn();joining=true;$('#gateGo').disabled=true;$('#gateGo').textContent='Checking…';
+  try{if(!FB.auth.currentUser)await FB.signInAnonymously(FB.auth);
+    const u=FB.auth.currentUser;await FB.setDoc(FB.doc(FB.db,'members',u.uid),{code,at:Date.now(),google:u.isAnonymous?null:(u.email||null)});
+    try{localStorage.setItem('tikrar-joined','1')}catch(e){}$('#gateCode').value='';me=u;role=await roleOf(u);applyRole();startData();toast('Welcome');}
+  catch(e){toast(e&&e.code==='permission-denied'?'That passcode is not right. Check it with your teacher.':'Could not check the passcode: '+(e&&e.code||'no internet'));}
+  finally{joining=false;$('#gateGo').disabled=false;$('#gateGo').textContent='Open Tikrar';}}
+onTap($('#gateGo'),joinWithCode);
+$('#gateCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinWithCode();});
+onTap($('#authBtn'),async()=>{if(!FB)return storeWarn();
+  if(me&&!me.isAnonymous){await FB.signOut(FB.auth);toast('Signed out');return;}
+  try{await FB.signInWithPopup(FB.auth,new FB.GoogleAuthProvider());}
+  catch(e){if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('Sign-in failed: '+(e.code||'error'));}});
+
+/* team (admin only) */
+function watchTeam(){if(unsubTeam){unsubTeam();unsubTeam=null;}if(role!=='admin')return;
+  unsubTeam=FB.onSnapshot(FB.collection(FB.db,'team'),snap=>{teamDocs=[];snap.forEach(d=>teamDocs.push({id:d.id,...d.data()}));if(!$('#panelView').hidden&&pTab==='team')renderTeam();},()=>{});}
+async function loadCode(){try{const d=await FB.getDoc(FB.doc(FB.db,'config','access'));$('#codeNow').textContent=d.exists()?'Current passcode: '+d.data().code:'No passcode set yet, so only you and your team can open Tikrar. Set one below.';}
+  catch(e){$('#codeNow').textContent="Couldn't read the passcode ("+(e.code||'error')+').';}}
+onTap($('#teamBtn'),openPanel);
+onTap($('#codeSave'),async()=>{const c=$('#newCode').value.trim();if(c.length<4){toast('Use at least 4 characters.');return;}
+  try{await FB.setDoc(FB.doc(FB.db,'config','access'),{code:c,updated:Date.now()});$('#newCode').value='';loadCode();toast('Passcode changed');}
+  catch(e){toast("Couldn't change it: "+(e.code||'error'));}});
+onTap($('#panelBack'),()=>{stop();show('listView');});
+onTap($('#tAdd'),async()=>{const email=$('#tEmail').value.trim().toLowerCase(),name=$('#tName').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Type a full email address.');return;}
+  try{await FB.setDoc(FB.doc(FB.db,'team',email),{email,name:name||email,addedAt:Date.now(),addedBy:me.email});$('#tEmail').value='';$('#tName').value='';toast('Added '+email);}
+  catch(e){toast("Couldn't add: "+(e.code||'error'));}});
+
+const prefs={repeat:3,speed:1,gap:1,autoPlay:true};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('tikrar-online-prefs')||'{}'))}catch(e){}
+function savePrefs(){try{localStorage.setItem('tikrar-online-prefs',JSON.stringify(prefs))}catch(e){}}
+
+/* ---------- words & data ---------- */
+const MARK_ONLY=/^[ۖ-ۭ؀-؅]+$/;
+function words(text){const out=[];for(const t of text.trim().split(/\s+/)){if(!t)continue;if(out.length&&MARK_ONLY.test(t))out[out.length-1]+=' '+t;else out.push(t);}return out;}
+function normMarks(t){if(t&&Array.isArray(t.marks)&&t.marks.length&&typeof t.marks[0]==='number'){const st=t.marks;t.marks=st.map((s,i)=>({s,e:i+1<st.length?st[i+1]:null}));}}
+function migrate(v){ // older versions had one recording; it becomes the word-by-word one
+  if(!v.tracks){v.tracks={word:v.audio?{audio:v.audio,marks:v.marks||null,approx:!!v.approx}:null,recite:null};delete v.audio;delete v.marks;delete v.approx;}
+  normMarks(v.tracks.word);normMarks(v.tracks.recite);setSurah(v);return v;}
+const AR_DIG='٠١٢٣٤٥٦٧٨٩';
+function arNum(n){return String(n).replace(/\d/g,d=>AR_DIG[d]);}
+function parseTitle(t){t=(t||'').replace(/\s*·\s*example$/i,'').trim();const m=t.match(/^(.*?)[\s:·#-]*(\d+)$/);
+  return m&&m[1].trim()?{surah:m[1].trim(),ayah:parseInt(m[2],10)}:{surah:t||'Verses',ayah:null};}
+function setSurah(v){if(v.surah===undefined){const p=parseTitle(v.title);v.surah=p.surah;v.ayah=p.ayah;}return v;}
+function hasAny(v){return !!(trk(v,'word')||trk(v,'recite')||extAvail(v));}
+function evenSplit(a,b,n){return Array.from({length:n},(_,i)=>({s:a+(b-a)*i/n,e:a+(b-a)*(i+1)/n}));}
+
+const FD=0.02;
+function envelope(buf){const ch=buf.numberOfChannels,sr=buf.sampleRate,step=Math.max(1,Math.round(sr*FD)),n=Math.floor(buf.length/step);
+  const data=[];for(let c=0;c<ch;c++)data.push(buf.getChannelData(c));const env=new Float32Array(n);
+  for(let i=0;i<n;i++){let sum=0;for(let j=i*step;j<(i+1)*step;j++){let x=0;for(let c=0;c<ch;c++)x+=data[c][j];x/=ch;sum+=x*x;}env[i]=Math.sqrt(sum/step);}return env;}
+function autoFind(env,dur,n){
+  if(!env||!env.length)return evenSplit(0,dur,n);
+  let peak=0;for(const x of env)if(x>peak)peak=x;
+  const sorted=Array.from(env).sort((a,b)=>a-b);const noise=sorted[Math.floor(sorted.length*0.1)];
+  const thr=Math.max(noise*2.5,peak*0.07);
+  let first=-1,last=-1;for(let i=0;i<env.length;i++)if(env[i]>thr){if(first<0)first=i;last=i;}
+  if(first<0)return evenSplit(0,dur,n);
+  const gaps=[];for(let i=first;i<=last;){if(env[i]<=thr){let j=i;while(j<=last&&env[j]<=thr)j++;gaps.push({a:i,b:j,len:j-i});i=j;}else i++;}
+  const cand=gaps.filter(g=>g.len>=3).sort((x,y)=>y.len-x.len).slice(0,n-1).sort((x,y)=>x.a-y.a);
+  const segs=[];let s=first;for(const g of cand){segs.push([s,g.a]);s=g.b;}segs.push([s,last+1]);
+  while(segs.length<n){let k=0;segs.forEach((g,i)=>{if(g[1]-g[0]>segs[k][1]-segs[k][0])k=i});const [a,b]=segs[k];const m=Math.round((a+b)/2);segs.splice(k,1,[a,m],[m,b]);}
+  return segs.map(([a,b])=>({s:Math.max(0,a*FD-0.04),e:Math.min(dur,b*FD+0.06)}));
+}
+
+/* ---------- audio helpers ---------- */
+const AC=window.AudioContext||window.webkitAudioContext;
+async function decode(blob){if(!AC)return null;try{const ctx=new AC();const ab=await blob.arrayBuffer();
+  const buf=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});try{ctx.close()}catch(e){}return buf;}catch(e){return null}}
+function toWav(buf){const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChannels;const out=new DataView(new ArrayBuffer(44+n*2));
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)out.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');out.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
+  out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);ws(36,'data');out.setUint32(40,n*2,true);
+  const d=[];for(let c=0;c<ch;c++)d.push(buf.getChannelData(c));
+  for(let i=0;i<n;i++){let x=0;for(let c=0;c<ch;c++)x+=d[c][i];x=Math.max(-1,Math.min(1,x/ch));out.setInt16(44+i*2,x<0?x*0x8000:x*0x7FFF,true);}
+  return new Blob([out],{type:'audio/wav'});}
+function probeDuration(u){return new Promise(res=>{const a=new Audio();a.preload='metadata';a.src=u;
+  const done=()=>{if(isFinite(a.duration)&&a.duration>0)return res(a.duration);const fix=()=>{a.removeEventListener('timeupdate',fix);res(isFinite(a.duration)?a.duration:0)};a.addEventListener('timeupdate',fix);a.currentTime=1e7;};
+  a.addEventListener('loadedmetadata',done,{once:true});a.addEventListener('error',()=>res(0),{once:true});});}
+
+/* ---------- state ---------- */
+let jNum=null,jChecked=new Set(),jKnown=new Set(),pTab='rec',pf={juz:'',surah:'',by:'',status:''},teamDocs=[],settings={kidRepeat:3},kidPreview=false,pPlayingBtn=null,kName=null,kIdx=0,kMode=null,jTouched=false;
+let OP={istiadha:null,basmala:null},verses=[],cur=null,info={},tk='word',run=0,playing=false,sel=null,rangeA=null,marking=null,wake=null,tab='practice',wi=0,zoom=false,saveT=null,loadedSrc=null;
+function T(k){return cur&&trk(cur,k||tk);}
+function I(k){return info[k||tk]||{};}
+function segs(k){const t=T(k);return t&&t.marks?t.marks:[];}
+
+function load(){renderList();cloudInit();}
+const VIEWS=['listView','playerView','surahView','juzView','panelView','editView','gateView','kidHome','kidSurah'];
+function show(view){for(const id of VIEWS)$('#'+id).hidden=id!==view;window.scrollTo(0,0);}
+function curView(){return VIEWS.find(id=>!$('#'+id).hidden)||'';}
+function showHome(){if(STUDENT||kidPreview){renderKidHome();show('kidHome');}else show('listView');}
+
+function bySurah(list){const groups=new Map();for(const v of list){const k=v.surah||'Verses';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(v);}
+  for(const g of groups.values())g.sort((a,b)=>(a.ayah??1e9)-(b.ayah??1e9)||a.created-b.created);return groups;}
+function renderList(){
+  indexData();
+  const list=$('#list');list.innerHTML='';const dl=$('#surahList');dl.innerHTML='';
+  const have=new Set(bySurah(verses).keys());
+  for(const n of have){const o=document.createElement('option');o.value=n;dl.append(o);}
+  for(const x of SURAHS)if(!have.has(x.en)){const o=document.createElement('option');o.value=x.en;dl.append(o);}
+  for(const [j,names] of byJuz(verses)){
+    const b=document.createElement('button');b.type='button';b.className='item';
+    const num=document.createElement('span');num.className='jnum';num.textContent=j||'…';
+    const meta=document.createElement('div');meta.className='meta';
+    const t=document.createElement('span');t.className='sname';t.textContent=juzName(j);
+    const sub=document.createElement('span');sub.className='sub';sub.textContent=names.join(' · ');meta.append(t,sub);
+    const right=document.createElement('div');right.className='chips';
+    const ay=names.reduce((n,x)=>n+(bySurah(verses).get(x)||[]).length,0);
+    const c=document.createElement('span');c.className='chip ok';c.textContent=names.length+(names.length===1?' surah':' surahs')+' · '+ay+(ay===1?' ayah':' ayahs');right.append(c);
+    if(!STUDENT){const g=names.flatMap(x=>bySurah(verses).get(x)||[]);
+      const bad=g.filter(v=>!hasAny(v)||(trk(v,'word')&&trk(v,'word').approx)||(trk(v,'recite')&&trk(v,'recite').approx)).length;
+      const dr=g.filter(v=>v.drafts&&(v.drafts.word||v.drafts.recite)).length;
+      if(dr){const w=document.createElement('span');w.className='chip warn';w.textContent=dr+' waiting';right.append(w);}
+      else if(bad){const w=document.createElement('span');w.className='chip warn';w.textContent=bad+' to check';right.append(w);}}
+    b.append(num,meta,right);onTap(b,()=>openJuz(j));list.append(b);
+  }
+  if(!verses.length){
+    const b=document.createElement('button');b.type='button';b.className='item';
+    const meta=document.createElement('div');meta.className='meta';
+    const t=document.createElement('span');t.className='t';t.textContent=EXAMPLE.title;
+    const p=document.createElement('span');p.className='p';p.lang='ar';p.textContent=EXAMPLE.text;meta.append(t,p);
+    const c=document.createElement('span');c.className='chip';c.textContent='Example';b.append(meta,c);onTap(b,()=>openPlayer(EXAMPLE));list.append(b);
+    const e=document.createElement('div');e.className='empty';
+    e.textContent=!STUDENT?'This is an example. Tap "+ Add verse" to add your first ayah.':(FB?'No recordings have been added yet.':'Loading recordings…');
+    list.append(e);}
+  $('#exportBtn').disabled=!verses.length;
+  if(!$('#surahView').hidden&&!playing&&sName)renderAyahs();
+  if(!$('#juzView').hidden&&!playing&&jNum!==null)renderJuz();
+  if(!$('#kidHome').hidden)renderKidHome();
+  if(!$('#kidSurah').hidden&&!playing&&kName)renderKid();
+  if(!$('#panelView').hidden&&!playing)renderPanel();
+  updatePanelBadge();
+}
+
+/* ---------- player ---------- */
+function freeInfo(){info={};loadedSrc=null;audio.removeAttribute('src');}
+async function prepTrack(v,k){const t=trk(v,k);if(!t)return;if(t.ext)return prepExt(v,k,t);let u;try{u=await trackUrl(t);}catch(e){return;}
+  info[k]={url:u,duration:t.duration||0,env:t.env||null};if(!info[k].duration)info[k].duration=await probeDuration(u);
+  const d=info[k].duration,n=words(v.text).length;
+  if(!t.marks||t.marks.length!==n){t.marks=autoFind(info[k].env,d,n);t.approx=true;(v._dk=v._dk||new Set()).add(k);}
+  t.marks.forEach(m=>{if(m.e==null||m.e>d)m.e=d;});}
+async function prepExt(v,k,t){info[k]={url:t.url,duration:t.duration||0,env:t.env||null};
+  if(!t.env){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);const r=await fetch(t.url,{signal:ctl.signal});clearTimeout(tm);
+    if(r.ok){const buf=await decode(await r.blob());if(buf){t.env=envelope(buf);t.duration=buf.duration;}}}catch(e){}}
+  if(!t.duration)t.duration=await probeDuration(t.url);info[k].duration=t.duration;info[k].env=t.env;
+  const n=words(v.text).length;if(!t.marks||t.marks.length!==n){t.marks=t.env?autoFind(t.env,t.duration,n):lenSplit(t.duration,words(v.text));t.approx=true;(v._dk=v._dk||new Set()).add(k);}
+  t.marks.forEach(m=>{if(m.e==null||m.e>t.duration)m.e=t.duration;});}
+async function openPlayer(v){
+  stop();endMark(true);freeInfo();cur=v;sel=null;rangeA=null;wi=0;zoom=false;
+  $('#pTitle').textContent=v.title;$('#editBtn').hidden=!!v.example;$('#status').textContent='';
+  tk=trk(v,'word')?'word':trk(v,'recite')?'recite':extAvail(v)?'hm':'recite';
+  renderWords();renderTrackSeg();practiceSegs();setTab('practice');show('playerView');
+  const has=hasAny(v);for(const id of ['#playVerse','#playSteps','#tabAdjust'])$(id).disabled=!has;
+  if(!has){notes();return;}
+  $('#status').textContent='Loading recordings…';
+  await Promise.all(['word','recite','hm'].map(k=>prepTrack(v,k)));if(cur!==v)return;
+  if(!STUDENT&&v._dk&&!v.example){for(const k of v._dk)saveTrack(v,k);v._dk=null;}$('#status').textContent='';notes();drawWave();updateCard();
+}
+function notes(){const n=$('#pNote');const t=T();$('#byLine').textContent=byText(t);
+  if(t&&isDraft(cur,tk)){n.hidden=false;n.textContent="Draft · waiting for approval, so students can't hear it yet."+(role==='admin'?' Approve it in the Panel.':'')+(t.approx?' Word timing was found automatically; check it in Adjust words.':'');return;}
+  if(!hasAny(cur)){n.hidden=false;n.textContent=cur.example?'Example verse with no recording. Add your own verse to hear it repeat.':'No recording yet. Tap Edit to add one.';return;}
+  if(!t){n.hidden=false;n.textContent='This verse has no '+tname(tk)+' recording yet. Tap Edit to add it.';return;}
+  if(t.approx){n.hidden=false;n.textContent='Word timing for '+(tk==='hm'?'Al-Husary':'the '+tname(tk))+' was found automatically. If a word cuts off, fix it in Adjust words.';return;}
+  n.hidden=true;}
+function renderTrackSeg(){const box=$('#segTrack');box.innerHTML='';
+  for(const k of (cur&&extAvail(cur)?['word','recite','hm']:['word','recite'])){const b=document.createElement('button');b.type='button';b.textContent=(k==='hm'?'Al-Husary':k==='word'?ownName()+' · slow':ownName())+(cur&&!trk(cur,k)?' (none)':isDraft(cur,k)?' (draft)':'');
+    b.setAttribute('aria-pressed',tk===k);onTap(b,()=>{if(tk===k)return;stop();endMark(true);tk=k;wi=0;zoom=false;renderTrackSeg();notes();paint(-1);drawWave();updateCard();
+      $('#tabAdjust').disabled=!T();if(tab==='adjust'&&!T())setTab('practice');});box.append(b);}}
+function renderWords(){const m=$('#mushaf');m.innerHTML='';
+  words(cur.text).forEach((w,i)=>{const b=document.createElement('button');b.type='button';b.className='w';b.textContent=w;onTap(b,()=>onWord(i));m.append(b,document.createTextNode(' '));});paint(-1);}
+function paint(now){document.querySelectorAll('#mushaf .w').forEach((el,i)=>{
+  el.classList.toggle('now',i===now);
+  el.classList.toggle('sel',tab==='practice'&&((!!sel&&i>=sel[0]&&i<=sel[1]&&i!==now)||(rangeA!==null&&i===rangeA)));
+  el.classList.toggle('pick',tab==='adjust'&&!marking&&i===wi&&i!==now);
+  el.classList.toggle('next',!!marking&&i===marking.i);});}
+
+function setTab(t){tab=t;$('#tabPractice').setAttribute('aria-selected',t==='practice');$('#tabAdjust').setAttribute('aria-selected',t==='adjust');
+  $('#practice').hidden=t!=='practice';$('#adjust').hidden=t!=='adjust';stop();endMark(true);paint(-1);if(t==='adjust'){drawWave();updateCard();}}
+onTap($('#tabPractice'),()=>setTab('practice'));
+onTap($('#tabAdjust'),()=>{if(STUDENT)return;if(T()&&I().duration)setTab('adjust');else toast('Add a '+tname(tk)+' recording first (Edit).');});
+
+function onWord(i){
+  if(marking)return;
+  if(!T()||!I().duration){toast('No '+tname(tk)+' recording. Switch recording or tap Edit.');return;}
+  if(tab==='adjust'){wi=i;updateCard();drawWave();playOnce();return;}
+  if($('#rangeTog').checked){
+    if(rangeA===null){rangeA=i;sel=null;paint(-1);$('#status').textContent='Now tap the last word';return;}
+    const a=Math.min(rangeA,i),b=Math.max(rangeA,i);rangeA=null;playSeq([item(a,b,prefs.repeat)]);
+  }else playSeq([item(i,i,prefs.repeat)]);
+}
+function item(a,b,count,k){k=k||tk;const s=segs(k);const n=s.length;
+  return{track:k,start:s[a].s,end:s[b].e,sel:[a,b],count,label:a===b?words(cur.text)[a]:(a===0&&b===n-1?'Whole verse':'Words '+(a+1)+'–'+(b+1)),tag:TRACKS[k]};}
+onTap($('#playVerse'),()=>{if(!T())return toast('No '+tname(tk)+' recording.');rangeA=null;playSeq([item(0,segs().length-1,prefs.repeat)]);});
+onTap($('#playSteps'),()=>{rangeA=null;
+  const wk=tk==='hm'?'hm':trk(cur,'word')?'word':'recite',vk=tk==='hm'?'hm':trk(cur,'recite')?'recite':'word';if(!trk(cur,wk))return;
+  const n=segs(wk).length;const list=[];for(let i=0;i<n;i++)list.push(item(i,i,prefs.repeat,wk));list.push(item(0,n-1,prefs.repeat,vk));playSeq(list);});
+onTap($('#stopBtn'),()=>{stop();$('#status').textContent='';});
+
+async function useTrack(k){const u=info[k]&&info[k].url;if(!u)throw 0;return useSrc(u);}
+async function useSrc(u){if(loadedSrc===u)return;audio.src=u;loadedSrc=u;
+  await new Promise(r=>{if(audio.readyState>=1)return r();audio.addEventListener('loadedmetadata',r,{once:true});audio.addEventListener('error',r,{once:true});audio.load();});}
+const sleep=(ms,tok)=>new Promise(r=>{const t0=Date.now();const f=()=>{if(tok!==run||Date.now()-t0>=ms)return r();setTimeout(f,40)};f();});
+function waitEnd(it,tok){return new Promise(r=>{const ms=segs(it.track);const f=()=>{
+  if(tok!==run)return r();const t=audio.currentTime;
+  paint(ms.findIndex(s=>t>=s.s+0.03&&t<s.e));if(tab==='adjust'&&it.track===tk)drawWave(t);
+  if(t>=it.end-0.01||audio.ended||(audio.paused&&!audio.seeking))return r();setTimeout(f,20);};setTimeout(f,60);});}
+async function playSeq(items){
+  stop();const tok=++run;playing=true;$('#stopBtn').disabled=false;
+  try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){wake=null}
+  let total=0;
+  for(const it of items){
+    sel=it.sel;const cnt=it.count===0?Infinity:it.count;let n=0;
+    try{await useTrack(it.track)}catch(e){continue;}
+    while(n<cnt&&tok===run){
+      if(tab==='practice'){const st=$('#status');st.innerHTML='';const a=document.createElement('span');a.textContent=it.label;
+        if(/[؀-ۿ]/.test(it.label)){a.style.fontFamily='var(--f-quran)';a.style.fontSize='1.4rem';}
+        const g=document.createElement('span');g.className='note';g.textContent=it.tag;
+        const c=document.createElement('span');c.className='count';c.textContent=(n+1)+' / '+(cnt===Infinity?'∞':cnt);st.append(a,g,c);}
+      audio.playbackRate=prefs.speed;audio.currentTime=it.start;
+      try{await audio.play()}catch(e){$('#status').textContent='Could not play this recording. Try another audio file.';stop();return;}
+      await waitEnd(it,tok);if(tok!==run)return;audio.pause();n++;total++;
+      if(n<cnt&&prefs.gap)await sleep(prefs.gap*1000,tok);
+    }
+    if(tok!==run)return;if(prefs.gap&&it!==items[items.length-1])await sleep(prefs.gap*1000,tok);
+  }
+  if(tok===run){playing=false;$('#stopBtn').disabled=true;sel=null;paint(-1);releaseWake();if(tab==='adjust')drawWave();
+    if(tab==='practice')$('#status').textContent='Done · '+total+(total===1?' repeat':' repeats');}
+}
+function stop(){run++;playing=false;try{audio.pause()}catch(e){}$('#stopBtn').disabled=true;$('#sStop').disabled=true;$('#sPlay').disabled=!sChecked.size;$('#jStop').disabled=true;$('#jPlay').disabled=!jChecked.size;if(pPlayingBtn){pPlayingBtn.textContent='▶';pPlayingBtn=null;}kIdle();if(!marking)paint(-1);releaseWake();}
+function releaseWake(){try{wake&&wake.release()}catch(e){}wake=null;}
+
+/* ---------- practice settings ---------- */
+function seg(el,opts,key,cb){const box=$(el);box.innerHTML='';for(const [val,lab] of opts){const b=document.createElement('button');b.type='button';b.textContent=lab;
+  b.setAttribute('aria-pressed',prefs[key]===val);onTap(b,()=>{prefs[key]=val;savePrefs();seg(el,opts,key,cb);if(key==='speed')audio.playbackRate=val;cb&&cb(val);});box.append(b);}}
+function practiceSegs(){seg('#segRepeat',[[1,'1×'],[3,'3×'],[5,'5×'],[10,'10×'],[0,'∞']],'repeat');
+seg('#segSpeed',[[0.6,'0.6×'],[0.8,'0.8×'],[1,'1×'],[1.25,'1.25×']],'speed');
+seg('#segGap',[[0,'None'],[1,'1 s'],[2,'2 s'],[4,'4 s']],'gap');}
+practiceSegs();
+$('#rangeTog').onchange=()=>{rangeA=null;sel=null;paint(-1);$('#status').textContent=$('#rangeTog').checked?'Tap the first word':'';};
+
+/* ---------- ruler ---------- */
+const cv=$('#wave');let drag=null;
+function view(){const d=I().duration||0;if(!zoom||!segs()[wi])return[0,d];const m=segs()[wi];return[Math.max(0,m.s-0.7),Math.min(d,m.e+0.7)];}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function drawWave(playT){
+  const d=I().duration;if(tab!=='adjust'||!d)return;const env=I().env;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const [v0,v1]=view();const X=t=>(t-v0)/(v1-v0)*W;const top=30,bot=H-22,mid=(top+bot)/2;
+  segs().forEach((m,i)=>{const x0=X(m.s),x1=X(m.e);if(x1<0||x0>W)return;
+    c.fillStyle=css(i%2?'--seg-b':'--seg-a');c.globalAlpha=i===wi?1:.55;c.fillRect(x0,top,x1-x0,bot-top);c.globalAlpha=1;
+    c.save();c.beginPath();c.rect(x0,0,x1-x0,top);c.clip();c.fillStyle=css(i===wi?'--ink':'--muted');c.font=(i===wi?'700 ':'')+'18px "Amiri Quran","Noto Naskh Arabic",serif';
+    c.textAlign='center';c.direction='rtl';c.fillText(words(cur.text)[i],(x0+x1)/2,22);c.restore();});
+  if(env){c.fillStyle=css('--wave');let peak=0;for(const x of env)if(x>peak)peak=x;peak=peak||1;
+    for(let px=0;px<W;px+=2){const t=v0+(px/W)*(v1-v0);const a=Math.floor(t/FD),b=Math.max(a+1,Math.floor((v0+((px+2)/W)*(v1-v0))/FD));let mx=0;
+      for(let k=a;k<b&&k<env.length;k++)if(env[k]>mx)mx=env[k];const h=Math.max(1,(mx/peak)*(bot-top)/2*0.95);c.fillRect(px,mid-h,1.5,h*2);}}
+  else{c.fillStyle=css('--muted');c.font='14px system-ui';c.textAlign='center';c.fillText('Waveform not available for this file',W/2,mid);}
+  c.fillStyle=css('--muted');c.font='11px system-ui';c.textAlign='center';const span=v1-v0;const step=span>8?2:span>3?1:span>1.2?0.5:0.25;
+  for(let t=Math.ceil(v0/step)*step;t<=v1;t+=step){const x=X(t);c.fillRect(x,bot,1,5);c.fillText((Math.round(t*100)/100)+'s',Math.min(W-14,Math.max(14,x)),H-4);}
+  const m=segs()[wi];if(m){c.fillStyle=css('--accent');for(const t of [m.s,m.e]){const x=X(t);c.fillRect(x-1.5,top,3,bot-top);c.beginPath();c.arc(x,bot-12,9,0,Math.PI*2);c.fill();}}
+  if(playT!=null){c.fillStyle=css('--danger');c.fillRect(X(playT)-1,top,2,bot-top);}
+}
+function tAt(ev){const r=cv.getBoundingClientRect();const [v0,v1]=view();return v0+(ev.clientX-r.left)/r.width*(v1-v0);}
+cv.addEventListener('pointerdown',ev=>{if(!I().duration||marking)return;const r=cv.getBoundingClientRect();const [v0,v1]=view();const X=t=>(t-v0)/(v1-v0)*r.width;const x=ev.clientX-r.left;
+  const m=segs()[wi];
+  if(m){const ds=Math.abs(x-X(m.s)),de=Math.abs(x-X(m.e));if(Math.min(ds,de)<26){drag=ds<=de?'s':'e';cv.setPointerCapture(ev.pointerId);stop();return;}}
+  const t=tAt(ev);let k=segs().findIndex(s=>t>=s.s&&t<=s.e);
+  if(k<0){let best=1e9;segs().forEach((s,i)=>{const d=Math.abs((s.s+s.e)/2-t);if(d<best){best=d;k=i}});}
+  if(k>=0){wi=k;updateCard();drawWave();playOnce();}});
+cv.addEventListener('pointermove',ev=>{if(!drag)return;setEdge(segs()[wi],drag,tAt(ev));updateCard();drawWave();});
+const endDrag=()=>{if(!drag)return;drag=null;changed();};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+window.addEventListener('resize',()=>drawWave());
+
+function setEdge(m,k,t){t=Math.max(0,Math.min(I().duration,t));if(k==='s')m.s=Math.min(t,m.e-0.05);else m.e=Math.max(t,m.s+0.05);}
+function updateCard(){const m=segs()[wi];if(!m)return;const ws=words(cur.text);
+  $('#wIdx').textContent=TRACKS[tk]+' · word '+(wi+1)+' of '+ws.length;$('#wBig').textContent=ws[wi];
+  $('#sOut').textContent=m.s.toFixed(2)+' s';$('#eOut').textContent=m.e.toFixed(2)+' s';
+  $('#prevW').disabled=wi===0;$('#nextW').disabled=wi>=ws.length-1;$('#zoomBtn').textContent=zoom?'Show all':'Zoom in';paint(-1);}
+document.querySelectorAll('.nudge .ctl button').forEach(b=>onTap(b,()=>{const m=segs()[wi];if(!m)return;stop();
+  setEdge(m,b.dataset.k,m[b.dataset.k]+parseFloat(b.dataset.d));updateCard();drawWave();changed();}));
+let apT=null;
+function changed(){const t=T();if(!t)return;t.approx=false;notes();clearTimeout(saveT);const v=cur,k=tk;saveT=setTimeout(()=>{saveTrack(v,k);},600);
+  if(prefs.autoPlay){clearTimeout(apT);apT=setTimeout(playOnce,550);}}
+function playOnce(){if(!segs()[wi])return;playSeq([item(wi,wi,1)]);}
+onTap($('#playW'),playOnce);
+onTap($('#prevW'),()=>{if(wi>0){wi--;updateCard();drawWave();playOnce();}});
+onTap($('#nextW'),()=>{if(wi<segs().length-1){wi++;updateCard();drawWave();playOnce();}});
+onTap($('#zoomBtn'),()=>{zoom=!zoom;updateCard();drawWave();});
+$('#autoPlay').checked=prefs.autoPlay!==false;$('#autoPlay').onchange=e=>{prefs.autoPlay=e.target.checked;savePrefs();};
+onTap($('#autoBtn'),()=>{if(!T())return;stop();T().marks=autoFind(I().env,I().duration,words(cur.text).length);wi=0;updateCard();drawWave();changed();toast('Words found. Tap each one to check it.');});
+
+/* tap along */
+onTap($('#markBtn'),()=>{if(!T())return;stop();marking={i:0,starts:[]};$('#markPanel').hidden=false;$('#adjDock').hidden=true;$('#tapBtn').textContent='Start listening';paint(-1);
+  $('#markPanel').scrollIntoView({block:'center',behavior:'smooth'});});
+onTap($('#tapBtn'),async()=>{
+  if(!marking)return;
+  if(!marking.started){marking.started=true;await useTrack(tk);audio.playbackRate=Math.min(prefs.speed,1);audio.currentTime=0;try{await audio.play()}catch(e){}
+    $('#tapBtn').textContent='Tap: word 1 begins';audio.onended=()=>{if(marking)finishMark();};
+    const tick=()=>{if(!marking)return;drawWave(audio.currentTime);requestAnimationFrame(tick)};tick();return;}
+  const n=words(cur.text).length;marking.starts.push(audio.currentTime);marking.i++;paint(marking.i-1);
+  if(marking.i>=n){finishMark();return;}
+  $('#tapBtn').textContent='Tap: word '+(marking.i+1)+' begins';});
+function finishMark(){const n=words(cur.text).length;const st=marking.starts;
+  if(st.length===n){T().marks=st.map((s,i)=>({s:Math.max(0,s-0.06),e:i+1<n?st[i+1]:I().duration}));endMark();wi=0;updateCard();drawWave();changed();toast('Word timing saved');}
+  else{endMark();toast('The recording ended before all words were tapped. Try again.');}}
+function endMark(silent){if(!marking&&silent)return;marking=null;audio.onended=null;try{audio.pause()}catch(e){}$('#markPanel').hidden=true;$('#adjDock').hidden=false;paint(-1);drawWave();}
+onTap($('#markCancel'),()=>endMark());
+
+/* ---------- edit form ---------- */
+let lastSurah='';
+function nextAyah(name){if(!name)return '';const g=verses.filter(v=>v.surah===name&&v.ayah!=null);return g.length?Math.max(...g.map(v=>v.ayah))+1:'';}
+let editing=null;const pending={word:null,recite:null};const purls={};
+const block=k=>document.querySelector('.recblock[data-track="'+k+'"]');
+const b0=k=>block(k).querySelector('.aname');
+function setPreview(k,blob,name){const b=block(k),p=b.querySelector('audio');if(purls[k]){URL.revokeObjectURL(purls[k]);purls[k]=null;}
+  if(typeof blob==='string'){p.src=blob;p.hidden=false;b.querySelector('.aname').textContent=name;}
+  else if(blob){purls[k]=URL.createObjectURL(blob);p.src=purls[k];p.hidden=false;b.querySelector('.aname').textContent=name;}
+  else{p.hidden=true;p.removeAttribute('src');b.querySelector('.aname').textContent=NO_AUDIO_TXT;}}
+function openEdit(v){if(STUDENT)return;stop();stopRec();editing=v||null;pending.word=pending.recite=null;jTouched=false;
+  $('#eHead').textContent=v?'Edit verse':'Add verse';$('#fSurah').value=v?(v.surah||''):(lastSurah||'');$('#fAyah').value=v&&v.ayah!=null?v.ayah:(v?'':nextAyah(lastSurah));$('#fText').value=v?v.text:'';
+  $('#fJuz').value=v?(juzOfSurah(v.surah)||''):(lastSurah&&bySurah(verses).has(lastSurah)?(juzOfSurah(lastSurah)||''):'');$('#draftNote').hidden=role!=='recorder';
+  for(const k of ['word','recite']){const t=v&&trk(v,k),dr=v&&isDraft(v,k);block(k).querySelector('.recLabel').textContent=t?'Record again':'Record';setPreview(k,null,'');if(t){b0(k).textContent='Loading current recording…';trackUrl(t).then(u=>{if(editing===v)setPreview(k,u,(dr?'Draft waiting for approval. ':'Current recording. ')+byText(t));}).catch(()=>{});}}
+  $('#delWrap').hidden=!v||role!=='admin';$('#delConfirm').hidden=true;$('#delBtn').hidden=false;show('editView');}
+for(const k of ['word','recite']){const b=block(k);
+  b.querySelector('input[type=file]').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;pending[k]=f;setPreview(k,f,(f.name||'Chosen file')+'. Tap Save verse to keep it.');e.target.value='';};
+  onTap(b.querySelector('.rec'),()=>{if(rec)stopRec();else startRec(k);});}
+onTap($('#addBtn'),()=>openEdit(null));
+$('#fJuz').addEventListener('input',()=>{jTouched=true;});
+function autoJuz(){if(jTouched)return;const n=$('#fSurah').value.trim();if(!n)return;
+  $('#fJuz').value=bySurah(verses).has(n)?(juzOfSurah(n)||''):(defaultJuz(n,parseInt($('#fAyah').value,10)||1)||'');}
+$('#fSurah').addEventListener('input',autoJuz);$('#fSurah').addEventListener('change',autoJuz);$('#fAyah').addEventListener('change',autoJuz);
+onTap($('#editBtn'),()=>{if(cur&&!cur.example)openEdit(cur);});
+onTap($('#backBtn'),()=>{stop();endMark(true);if(cur&&!cur.example&&bySurah(verses).has(cur.surah))openSurah(cur.surah);else show('listView');});
+onTap($('#editBack'),()=>{stopRec();if(editing)openPlayer(editing);else if(sName&&bySurah(verses).has(sName))openSurah(sName);else show('listView');});
+$('#form').addEventListener('submit',e=>{e.preventDefault();save();});
+let saving=false;
+onTap($('#saveBtn'),save);
+async function save(){
+  if(saving)return;
+  const surah=$('#fSurah').value.trim(),ayahRaw=$('#fAyah').value.replace(/[٠-٩]/g,d=>AR_DIG.indexOf(d)).trim(),text=$('#fText').value.trim();
+  if(!surah){toast('Type the surah name.');$('#fSurah').focus();return;}
+  if(ayahRaw&&!/^\d+$/.test(ayahRaw)){toast('Ayah number should be a number, like 2.');$('#fAyah').focus();return;}
+  const ayah=ayahRaw?parseInt(ayahRaw,10):null;const title=ayah!=null?surah+' '+ayah:surah;
+  if(!text){toast('Type the Arabic text of the verse.');$('#fText').focus();return;}
+  const juzRaw=$('#fJuz').value.replace(/[٠-٩]/g,d=>AR_DIG.indexOf(d)).trim();
+  if(juzRaw&&!(/^\d+$/.test(juzRaw)&&+juzRaw>=1&&+juzRaw<=30)){toast('Juz should be a number from 1 to 30.');$('#fJuz').focus();return;}
+  const juz=(juzRaw?+juzRaw:(bySurah(verses).has(surah)?juzOfSurah(surah):defaultJuz(surah,ayah)))||null;
+  saving=true;$('#saveBtn').disabled=true;$('#saveBtn').textContent='Saving…';
+  try{
+    if(rec){stopRec();await new Promise(r=>setTimeout(r,500));}
+    const v=editing?{...editing,tracks:{...editing.tracks},drafts:editing.drafts?{...editing.drafts}:null}:{id:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:Date.now(),tracks:{word:null,recite:null},drafts:null};
+    let draftChanged=false;const asDraft=role!=='admin';
+    const reword=editing&&words(editing.text).join(' ')!==words(text).join(' ');
+    for(const k of ['word','recite']){
+      if(pending[k]){$('#saveBtn').textContent='Uploading '+TRACKS[k].toLowerCase()+'…';const up=await uploadTrack(v.id,k,pending[k]);
+        if(asDraft){v.drafts={...(v.drafts||{}),[k]:up};draftChanged=true;}
+        else{const old=v.tracks[k];v.tracks[k]=up;if(old&&old.path)FB.deleteObject(FB.ref(FB.st,old.path)).catch(()=>{});
+          if(v.drafts&&v.drafts[k]){FB.deleteObject(FB.ref(FB.st,v.drafts[k].path)).catch(()=>{});v.drafts={...v.drafts,[k]:null};draftChanged=true;}}}
+      else if(reword){if(v.tracks[k])v.tracks[k]={...v.tracks[k],marks:null};if(v.drafts&&v.drafts[k]){v.drafts={...v.drafts,[k]:{...v.drafts[k],marks:null}};draftChanged=true;}}}
+    v.title=title;v.surah=surah;v.ayah=ayah;v.text=text;v.juz=juz;lastSurah=surah;await putVerse(v);if(draftChanged)await putDraft(v);pending.word=pending.recite=null;
+    for(const o of verses)if(o.id!==v.id&&o.surah===surah&&(o.juz||null)!==juz){o.juz=juz;putVerse(o).catch(()=>{});}
+    if(asDraft&&draftChanged)toast('Saved as a draft. Students hear it after the admin approves it.');
+    const i=verses.findIndex(x=>x.id===v.id);if(i>=0)verses[i]=v;else verses.push(v);renderList();openPlayer(v);
+  }catch(e){toast('Save failed: '+(e&&e.code||'check your internet')+'. Nothing was lost on this screen; try again.');}
+  finally{saving=false;$('#saveBtn').disabled=false;$('#saveBtn').textContent='Save verse';}}
+onTap($('#delBtn'),()=>{$('#delConfirm').hidden=false;$('#delBtn').hidden=true;});
+onTap($('#delNo'),()=>{$('#delConfirm').hidden=true;$('#delBtn').hidden=false;});
+onTap($('#delYes'),async()=>{if(!editing)return;try{await delVerse(editing.id);}catch(e){toast("Couldn't delete: "+(e.code||'error'));return;}verses=verses.filter(x=>x.id!==editing.id);const sn=editing.surah;editing=null;renderList();if(bySurah(verses).has(sn))openSurah(sn);else show('listView');});
+
+/* microphone */
+let rec=null,recK=null,recStream=null,recChunks=[],recT0=0,recTimer=null;
+function fmt(s){s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+async function startRec(k){
+  const b=block(k),name=b.querySelector('.aname'),lab=b.querySelector('.recLabel'),btn=b.querySelector('.rec');
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
+    name.textContent='Recording only works when Tikrar is opened from its https:// web link. For now, record in a voice recorder app and use Choose file.';return;}
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});}
+  catch(e){name.textContent='Microphone is blocked. Tap the lock icon in Chrome\'s address bar, allow Microphone, then try again.';return;}
+  let t='';for(const x of ['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'])if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x)){t=x;break;}
+  recChunks=[];recK=k;rec=new MediaRecorder(recStream,t?{mimeType:t}:undefined);
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
+  rec.onstop=()=>{const blob=new Blob(recChunks,{type:((rec&&rec.mimeType)||t||'audio/webm').split(';')[0]});blob.recorded=true;
+    recStream.getTracks().forEach(x=>x.stop());rec=null;clearInterval(recTimer);btn.classList.remove('on');lab.textContent='Record again';
+    if(blob.size){if(OPENERS[k]){b0(k).textContent='Uploading…';saveOpener(k,blob).catch(err=>toast("Couldn't upload: "+(err&&err.code||'error')));return;}pending[k]=blob;setPreview(k,blob,'New recording · '+fmt((Date.now()-recT0)/1000)+'. Tap Save verse to keep it.');}};
+  rec.start(250);recT0=Date.now();btn.classList.add('on');lab.textContent='Stop · 0:00';
+  name.textContent=OPENERS[k]?'Recording… say '+OPENERS[k].name+', then tap Stop.':k==='word'?'Recording… say each word with a short pause, then tap Stop.':'Recording… recite normally, then tap Stop.';
+  recTimer=setInterval(()=>{lab.textContent='Stop · '+fmt((Date.now()-recT0)/1000)},250);}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();}
+
+/* ---------- export / import ---------- */
+function b64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(blob);});}
+function unb64(s,type){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type});}
+async function packTrack(t){if(!t)return null;let blob=t.audio;
+  if(!blob){const r=await fetch(await trackUrl(t));if(!r.ok)throw new TypeError('download '+r.status);blob=await r.blob();}
+  return{marks:t.marks||null,approx:!!t.approx,audio:{type:t.contentType||blob.type||'audio/mp4',data:await b64(blob)}};}
+function unpackTrack(t){return t&&t.audio&&t.audio.data?{audio:unb64(t.audio.data,t.audio.type||'audio/mp4'),marks:t.marks||null,approx:!!t.approx}:null;}
+function safeName(n){return (n||'Verses').replace(/[\\/:*?"<>|]+/g,'-').trim()||'Verses';}
+async function packVerse(v){return{id:v.id,title:v.title,surah:v.surah,ayah:v.ayah,juz:v.juz||null,extMarks:v.extMarks||null,text:v.text,created:v.created,tracks:{word:await packTrack(v.tracks.word),recite:await packTrack(v.tracks.recite)}};}
+async function makeFile(name,list){const out=[];for(const v of list)out.push(await packVerse(v));
+  const op={};for(const k of ['istiadha','basmala'])op[k]=OP[k]&&OP[k].tracks.recite?await packTrack(OP[k].tracks.recite):null;
+  return new File([JSON.stringify({app:'tikrar',version:4,exported:new Date().toISOString(),istiadha:op.istiadha,basmala:op.basmala,verses:out})],name,{type:'application/json'});}
+onTap($('#exportBtn'),()=>{if(!verses.length)return;const box=$('#exportList');box.innerHTML='';
+  for(const [name,g] of bySurah(verses)){const id='ex-'+name.replace(/\W+/g,'_');const l=document.createElement('label');l.className='checkrow';l.htmlFor=id;
+    const cb=document.createElement('input');cb.type='checkbox';cb.id=id;cb.checked=true;cb.dataset.surah=name;
+    const sp=document.createElement('span');sp.textContent=name+' · '+g.length+(g.length===1?' ayah':' ayahs');l.append(cb,sp);box.append(l);}
+  $('#exportPanel').hidden=false;$('#exportPanel').scrollIntoView({block:'center',behavior:'smooth'});});
+onTap($('#exCancel'),()=>{$('#exportPanel').hidden=true;});
+onTap($('#exGo'),async()=>{
+  const names=[...document.querySelectorAll('#exportList input:checked')].map(x=>x.dataset.surah);const combined=$('#exCombined').checked;
+  if(!names.length&&!combined){toast('Tick at least one surah or the combined file.');return;}
+  $('#exGo').disabled=true;$('#exGo').textContent='Preparing…';
+  try{const groups=bySurah(verses);const files=[];
+    for(const n of names)files.push(await makeFile(safeName(n)+'.json',groups.get(n)));
+    if(combined)files.push(await makeFile('tikrar-library.json',verses));
+    if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title:'Tikrar'});toast('Shared '+files.length+(files.length===1?' file':' files'));$('#exportPanel').hidden=true;return;}catch(e){if(e&&e.name==='AbortError')return;}}
+    for(let i=0;i<files.length;i++){const a=document.createElement('a');a.href=URL.createObjectURL(files[i]);a.download=files[i].name;document.body.append(a);a.click();
+      const h=a.href;setTimeout(()=>{URL.revokeObjectURL(h);a.remove();},6000);if(i<files.length-1)await new Promise(r=>setTimeout(r,700));}
+    toast('Saved '+files.length+(files.length===1?' file':' files')+' to Downloads');$('#exportPanel').hidden=true;
+  }catch(e){toast(CLOUD&&e instanceof TypeError?"Export couldn't download the recordings. It needs the one-time download setup.":'Export failed. Try again.');}
+  finally{$('#exGo').disabled=false;$('#exGo').textContent='Export files';}});
+$('#importIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const data=JSON.parse(await f.text());if(!data||data.app!=='tikrar'||!Array.isArray(data.verses))throw 0;
+    let added=0,updated=0;
+    if(STUDENT||!me)throw 1;let done=0;const total=data.verses.length;
+    for(const key of ['istiadha','basmala'])if(data[key]&&data[key].audio){const t=unpackTrack(data[key]);if(t){toast('Uploading '+OPENERS[key].name+'…');await saveOpener(key,t.audio,true);}}
+    for(const x of data.verses){if(!x||!x.text)continue;
+      let tracks;
+      if(x.tracks)tracks={word:unpackTrack(x.tracks.word),recite:unpackTrack(x.tracks.recite)};
+      else tracks={word:unpackTrack({audio:x.audio,marks:x.marks,approx:x.approx}),recite:null}; // older export
+      const v=migrate({id:x.id||('v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),title:x.title||'Verse',surah:x.surah,ayah:x.ayah??null,juz:x.juz||null,extMarks:x.extMarks||null,text:x.text,created:x.created||Date.now(),tracks});
+      for(const k of ['word','recite']){const t=v.tracks[k];if(t&&t.audio){const up=await uploadTrack(v.id,k,t.audio);up.marks=t.marks;up.approx=t.approx;v.tracks[k]=up;}}
+      toast('Uploading '+(++done)+' of '+total+'…');
+      const i=verses.findIndex(y=>y.id===v.id);if(i>=0)updated++;else added++;await putVerse(v);}
+    toast('Uploaded '+added+' new'+(updated?', updated '+updated:'')+(added+updated===1?' verse':' verses'));
+  }catch(err){toast(err===1?'Sign in as a teacher first.':(err&&err.code)?'Upload stopped: '+err.code:"That file isn't a Tikrar export.");}};
+
+/* ---------- opening recitations ---------- */
+const OPENERS={istiadha:{name:"A'udhu billahi",text:'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ'},basmala:{name:'Bismillah',text:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'}};
+async function saveOpener(key,blob,quiet){
+  if(CLOUD){if(STUDENT||!me)return;const old=OP[key]&&OP[key].tracks.recite;const t=await uploadTrack(key,'recite',blob);
+    await FB.setDoc(FB.doc(FB.db,'meta',key),{track:trackToDoc(t),updated:Date.now()});
+    if(old&&old.path&&old.path!==t.path)FB.deleteObject(FB.ref(FB.st,old.path)).catch(()=>{});}
+  else{let a=blob;if(blob.recorded){const buf=await decode(blob);if(buf)a=toWav(buf);}
+    OP[key]={id:key,special:true,text:OPENERS[key].text,created:0,tracks:{word:null,recite:{audio:a,marks:null}}};await putVerse(OP[key]);renderOpener(key);}
+  if(!quiet)toast(OPENERS[key].name+' saved');}
+function renderOpener(key){const o=OP[key],has=!!(o&&o.tracks.recite),b=block(key);if(!b)return;
+  b.querySelector('.recLabel').textContent=has?'Record again':'Record';
+  const msg=has?'Recorded'+(CLOUD?'. '+byText(o.tracks.recite):'')+'. It can play before a surah.':'Not recorded yet. Record it once and Surah mode can play it first.';
+  if(!has){setPreview(key,null,'');b0(key).textContent=msg;return;}
+  if(CLOUD){setPreview(key,null,'');b0(key).textContent=msg;trackUrl(o.tracks.recite).then(u=>setPreview(key,u,msg)).catch(()=>{});}
+  else setPreview(key,o.tracks.recite.audio,msg);}
+function renderOpeners(){renderOpener('istiadha');renderOpener('basmala');}
+for(const key of ['istiadha','basmala']){const b=block(key);
+  b.querySelector('input[type=file]').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';
+    if(f){b0(key).textContent='Saving…';saveOpener(key,f).catch(err=>toast("Couldn't save: "+(err&&err.code||'error')));}};
+  onTap(b.querySelector('.rec'),()=>{if(rec)stopRec();else startRec(key);});}
+
+/* ---------- surah mode ---------- */
+let sName=null,sChecked=new Set(),sKnown=new Set(),sUrls={};
+prefs.sEach=prefs.sEach||3;if(prefs.sRounds===undefined)prefs.sRounds=1;prefs.sTrack=prefs.sTrack||'recite';
+if(prefs.sIst===undefined)prefs.sIst=true;if(prefs.sBas===undefined)prefs.sBas=true;
+function sVerses(){return bySurah(verses).get(sName)||[];}
+function freeSUrls(){if(!CLOUD)for(const k in sUrls)URL.revokeObjectURL(sUrls[k]);sUrls={};loadedSrc=null;}
+async function urlFor(v,k){if(CLOUD)return trackUrl(trk(v,k));const key=v.id+'|'+k;if(!sUrls[key])sUrls[key]=URL.createObjectURL(v.tracks[k].audio);return sUrls[key];}
+function pickTrack(v){const k=prefs.sTrack;if(trk(v,k))return k;if(k!=='hm'){const o=k==='word'?'recite':'word';if(trk(v,o))return o;}return extAvail(v)?'hm':null;}
+async function openerSrc(key){if(key==='basmala'&&(prefs.sTrack==='hm'||!(OP.basmala&&OP.basmala.tracks.recite)))return extUrl('hm',1,1);
+  return OP[key]&&OP[key].tracks.recite?trackUrl(OP[key].tracks.recite):null;}
+function openerHas(key){return key==='basmala'||!!(OP[key]&&OP[key].tracks.recite);}
+function openSurah(name){stop();freeInfo();if(sName!==name){freeSUrls();sChecked=new Set();sKnown=new Set();}sName=name;cur=null;
+  $('#sTitle').textContent=name;sSegs();openerToggles();renderAyahs();$('#sStatus').textContent='';show('surahView');}
+function openerToggles(){for(const [key,id,pk] of [['istiadha','#istTog','sIst'],['basmala','#basTog','sBas']]){
+  const has=openerHas(key),t=$(id);t.disabled=!has;t.checked=has&&prefs[pk];
+  t.closest('.toggle').querySelector('.note').textContent=has?'Plays before the first ayah':(STUDENT?'Not recorded yet':'Record it first on the main page, under Opening recitations');}}
+$('#istTog').onchange=e=>{prefs.sIst=e.target.checked;savePrefs();};
+$('#basTog').onchange=e=>{prefs.sBas=e.target.checked;savePrefs();};
+function renderAyahs(){const box=$('#ayahs');box.innerHTML='';const list=sVerses();
+  for(const v of list)if(hasAny(v)&&!sKnown.has(v.id)){sKnown.add(v.id);sChecked.add(v.id);}
+  for(const v of list){
+    const card=document.createElement('div');card.className='acard';card.dataset.id=v.id;
+    const lab=document.createElement('label');lab.className='acheck';
+    const cb=document.createElement('input');cb.type='checkbox';cb.id='ay-'+v.id;cb.checked=sChecked.has(v.id);cb.disabled=!hasAny(v);cb.setAttribute('aria-label','Include ayah '+(v.ayah??''));
+    cb.onchange=()=>{if(cb.checked)sChecked.add(v.id);else sChecked.delete(v.id);card.classList.toggle('off',!cb.checked);selCount();};lab.append(cb);
+    const body=document.createElement('button');body.type='button';body.className='abody';
+    const tx=document.createElement('div');tx.className='atext';tx.lang='ar';
+    words(v.text).forEach(w=>{const sp=document.createElement('span');sp.textContent=w;tx.append(sp,document.createTextNode(' '));});
+    if(v.ayah!=null){const n=document.createElement('span');n.className='anum';n.textContent='﴿'+arNum(v.ayah)+'﴾';tx.append(n);}
+    const nt=document.createElement('div');nt.className='anote';const k=pickTrack(v);
+    const l=document.createElement('span');l.textContent=(v.ayah!=null?'Ayah '+v.ayah:v.title)+(!k?' · no recording yet':(k!==prefs.sTrack?' · only '+TRACKS[k].toLowerCase()+' recorded':''));
+    const r=document.createElement('span');r.textContent='Practise ›';nt.append(l,r);
+    body.append(tx,nt);onTap(body,()=>openPlayer(v));
+    card.classList.toggle('off',!cb.checked);card.append(lab,body);box.append(card);}
+  if(!list.length){const e=document.createElement('div');e.className='empty';e.textContent='No ayahs in this surah yet.';box.append(e);}
+  selCount();}
+function selCount(){const n=sChecked.size,all=sVerses().filter(hasAny).length;$('#selCount').textContent=n+' of '+all+' ayahs selected';$('#sPlay').disabled=!n||playing;}
+onTap($('#selAll'),()=>{sChecked=new Set(sVerses().filter(hasAny).map(v=>v.id));renderAyahs();});
+onTap($('#selNone'),()=>{sChecked.clear();renderAyahs();});
+onTap($('#sBack'),()=>{stop();openJuz(juzOfSurah(sName));});
+onTap($('#sAdd'),()=>{lastSurah=sName;openEdit(null);});
+confirmTap($('#sDelete'),'Delete this whole surah',async()=>{if(role!=='admin'||!sName)return;const name=sName,list=(bySurah(verses).get(name)||[]).slice(),j=juzOfSurah(name);
+  const btn=$('#sDelete');btn.disabled=true;stop();
+  try{let n=0;for(const v of list){btn.textContent='Deleting '+(++n)+' of '+list.length+'…';await delVerse(v.id);}
+    verses=verses.filter(v=>!list.includes(v));toast(name+' deleted');renderList();if(byJuz(verses).has(j))openJuz(j);else show('listView');}
+  catch(e){toast("Couldn't finish: "+(e&&e.code||'error')+'. Try again.');}
+  finally{btn.disabled=false;btn.textContent='Delete this whole surah';}});
+function sSummary(){$('#sSum').textContent=(prefs.sTrack==='hm'?'Al-Husary':ownName()+(prefs.sTrack==='word'?' · word by word':' · recitation'))+' · each ayah '+prefs.sEach+'× · '+({1:'once through',2:'2 rounds',3:'3 rounds',0:'non-stop'}[prefs.sRounds])+' · '+(prefs.gap?prefs.gap+' s pause':'no pause')+' · '+prefs.speed+'× speed';}
+if(!prefs.sOwn)prefs.sOwn=prefs.sTrack==='word'?'word':'recite';
+function recSeg(el,after){const box=$(el);box.innerHTML='';const isHm=prefs.sTrack==='hm';
+  for(const [k,l] of [['own',ownName()],['hm','Al-Husary']]){const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',(k==='hm')===isHm);
+    onTap(b,()=>{prefs.sTrack=k==='hm'?'hm':prefs.sOwn;savePrefs();recSeg(el,after);after();});box.append(b);}}
+function ownSeg(el,after){seg(el,[['recite','Recitation'],['word','Word by word']],'sOwn',()=>{if(prefs.sTrack!=='hm')prefs.sTrack=prefs.sOwn;savePrefs();after();});}
+function sSegs(){
+  const after=()=>{sSegs();if(sName&&!playing)renderAyahs();};recSeg('#segSRec',after);ownSeg('#segSTrack',after);
+  seg('#segEach',[[1,'1×'],[2,'2×'],[3,'3×'],[5,'5×'],[10,'10×']],'sEach',sSummary);
+  seg('#segRounds',[[1,'Once'],[2,'2×'],[3,'3×'],[0,'∞']],'sRounds',sSummary);
+  seg('#segSGap',[[0,'None'],[1,'1 s'],[2,'2 s'],[4,'4 s']],'gap',sSummary);
+  seg('#segSSpeed',[[0.6,'0.6×'],[0.8,'0.8×'],[1,'1×'],[1.25,'1.25×']],'speed',sSummary);sSummary();}
+sSegs();
+function waitTo(end,tok,onT){return new Promise(r=>{const f=()=>{if(tok!==run)return r();const t=audio.currentTime;onT&&onT(t);
+  if(t>=end-0.01||audio.ended||(audio.paused&&!audio.seeking))return r();setTimeout(f,20);};setTimeout(f,60);});}
+function sPaint(id,marks,t){document.querySelectorAll('#ayahs .acard').forEach(c=>{const on=c.dataset.id===id;c.classList.toggle('on',on);
+  c.querySelectorAll('.atext > span:not(.anum)').forEach((sp,i)=>sp.classList.toggle('now',on&&!!marks&&t!=null&&!!marks[i]&&t>=marks[i].s+0.03&&t<marks[i].e));});}
+onTap($('#sStop'),()=>{stop();sPaint(null);$('#sStatus').textContent='';});
+onTap($('#sPlay'),async()=>{
+  const list=sVerses().filter(v=>sChecked.has(v.id)&&pickTrack(v));if(!list.length)return;
+  stop();const tok=++run;playing=true;$('#sStop').disabled=false;$('#sPlay').disabled=true;
+  try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){wake=null}
+  const rounds=prefs.sRounds===0?Infinity:prefs.sRounds,each=prefs.sEach;
+  for(const [key,on] of [['istiadha',$('#istTog').checked],['basmala',$('#basTog').checked]]){
+    if(!on||!openerHas(key))continue;if(tok!==run)return;
+    try{const src=await openerSrc(key);if(!src)continue;await useSrc(src);sPaint(null);$('#sStatus').textContent=OPENERS[key].name;audio.playbackRate=prefs.speed;audio.currentTime=0;await audio.play();
+      await waitTo(Infinity,tok);if(tok!==run)return;audio.pause();if(prefs.gap)await sleep(prefs.gap*1000,tok);}catch(e){}}
+  for(let r=0;r<rounds&&tok===run;r++){
+    for(let a=0;a<list.length&&tok===run;a++){
+      const v=list[a],k=pickTrack(v),m=trk(v,k).ext?null:trk(v,k).marks;
+      const start=m&&m.length?m[0].s:0,end=m&&m.length&&m[m.length-1].e?m[m.length-1].e:Infinity;
+      try{await useSrc(await urlFor(v,k))}catch(e){continue;}
+      const card=document.querySelector('#ayahs .acard[data-id="'+v.id+'"]');if(card)card.scrollIntoView({block:'center',behavior:'smooth'});
+      for(let n=0;n<each&&tok===run;n++){
+        $('#sStatus').textContent=(v.ayah!=null?'Ayah '+v.ayah:v.title)+' · '+(n+1)+' / '+each+(rounds>1?' · round '+(r+1)+(rounds===Infinity?'':' of '+rounds):'');
+        audio.playbackRate=prefs.speed;audio.currentTime=start;
+        try{await audio.play()}catch(e){$('#sStatus').textContent='Could not play the recording for '+v.title+'.';stop();return;}
+        await waitTo(end,tok,t=>sPaint(v.id,m,t));if(tok!==run)return;audio.pause();
+        if(prefs.gap&&!(n===each-1&&a===list.length-1&&r===rounds-1))await sleep(prefs.gap*1000,tok);
+      }
+    }
+  }
+  if(tok===run){stop();sPaint(null);$('#sStatus').textContent='Done';}
+});
+
+/* ---------- surah table & juz ---------- */
+const SURAH_DATA="Al-Fatiha|الفاتحة;Al-Baqarah|البقرة;Aal-Imran|آل عمران;An-Nisa|النساء;Al-Ma'idah|المائدة;Al-An'am|الأنعام;Al-A'raf|الأعراف;Al-Anfal|الأنفال;At-Tawbah|التوبة;Yunus|يونس;Hud|هود;Yusuf|يوسف;Ar-Ra'd|الرعد;Ibrahim|إبراهيم;Al-Hijr|الحجر;An-Nahl|النحل;Al-Isra|الإسراء;Al-Kahf|الكهف;Maryam|مريم;Ta-Ha|طه;Al-Anbiya|الأنبياء;Al-Hajj|الحج;Al-Mu'minun|المؤمنون;An-Nur|النور;Al-Furqan|الفرقان;Ash-Shu'ara|الشعراء;An-Naml|النمل;Al-Qasas|القصص;Al-Ankabut|العنكبوت;Ar-Rum|الروم;Luqman|لقمان;As-Sajdah|السجدة;Al-Ahzab|الأحزاب;Saba|سبأ;Fatir|فاطر;Ya-Sin|يس;As-Saffat|الصافات;Sad|ص;Az-Zumar|الزمر;Ghafir|غافر;Fussilat|فصلت;Ash-Shura|الشورى;Az-Zukhruf|الزخرف;Ad-Dukhan|الدخان;Al-Jathiyah|الجاثية;Al-Ahqaf|الأحقاف;Muhammad|محمد;Al-Fath|الفتح;Al-Hujurat|الحجرات;Qaf|ق;Adh-Dhariyat|الذاريات;At-Tur|الطور;An-Najm|النجم;Al-Qamar|القمر;Ar-Rahman|الرحمن;Al-Waqi'ah|الواقعة;Al-Hadid|الحديد;Al-Mujadilah|المجادلة;Al-Hashr|الحشر;Al-Mumtahanah|الممتحنة;As-Saff|الصف;Al-Jumu'ah|الجمعة;Al-Munafiqun|المنافقون;At-Taghabun|التغابن;At-Talaq|الطلاق;At-Tahrim|التحريم;Al-Mulk|الملك;Al-Qalam|القلم;Al-Haqqah|الحاقة;Al-Ma'arij|المعارج;Nuh|نوح;Al-Jinn|الجن;Al-Muzzammil|المزمل;Al-Muddaththir|المدثر;Al-Qiyamah|القيامة;Al-Insan|الإنسان;Al-Mursalat|المرسلات;An-Naba|النبأ;An-Nazi'at|النازعات;Abasa|عبس;At-Takwir|التكوير;Al-Infitar|الانفطار;Al-Mutaffifin|المطففين;Al-Inshiqaq|الانشقاق;Al-Buruj|البروج;At-Tariq|الطارق;Al-A'la|الأعلى;Al-Ghashiyah|الغاشية;Al-Fajr|الفجر;Al-Balad|البلد;Ash-Shams|الشمس;Al-Layl|الليل;Ad-Duha|الضحى;Ash-Sharh|الشرح;At-Tin|التين;Al-Alaq|العلق;Al-Qadr|القدر;Al-Bayyinah|البينة;Az-Zalzalah|الزلزلة;Al-Adiyat|العاديات;Al-Qari'ah|القارعة;At-Takathur|التكاثر;Al-Asr|العصر;Al-Humazah|الهمزة;Al-Fil|الفيل;Quraysh|قريش;Al-Ma'un|الماعون;Al-Kawthar|الكوثر;Al-Kafirun|الكافرون;An-Nasr|النصر;Al-Masad|المسد;Al-Ikhlas|الإخلاص;Al-Falaq|الفلق;An-Nas|الناس";
+const SURAHS=SURAH_DATA.split(';').map((x,i)=>{const [en,ar]=x.split('|');return{n:i+1,en,ar};});
+// first ayah of each juz, as [surah, ayah]
+const JUZ_START=[[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
+function juzOf(n,a){a=a||1;let j=1;JUZ_START.forEach(([s,b],i)=>{if(n>s||(n===s&&a>=b))j=i+1;});return j;}
+function normName(x){x=String(x||'').toLowerCase().normalize('NFKD').replace(/[̀-ًͯ-ٰٟۖ-ۭ]/g,'').replace(/^\s*(surah|surat|sura|سورة)\s+/,'');
+  const toks=x.split(/[\s\-'’`_.]+/).filter(Boolean);if(toks.length>1&&/^(al|an|ash|as|at|ad|adh|az|ar|ath|aal|el|ال)$/.test(toks[0]))toks.shift();
+  x=toks.join('').replace(/[^a-z؀-ۿ0-9]/g,'').replace(/ee/g,'i').replace(/oo|ou/g,'u').replace(/([aeiou])y/g,'$1i').replace(/(.)\1+/g,'$1');
+  if(/^[a-z]{4,}h$/.test(x))x=x.slice(0,-1);return x;}
+const SURAH_IDX=new Map();SURAHS.forEach(x=>{SURAH_IDX.set(normName(x.en),x);SURAH_IDX.set(normName(x.ar),x);});
+function surahInfo(name){if(!name)return null;const t=String(name).trim();if(/^\d+$/.test(t))return SURAHS[+t-1]||null;return SURAH_IDX.get(normName(t))||null;}
+const J_NAMES={30:"'Amma",29:'Tabarak',28:"Qad Sami'a",1:'Alif Lam Mim'};
+const J_AR={30:'جزء عمّ',29:'جزء تبارك',28:'جزء قد سمع'};
+function juzName(j){return j?'Juz '+j+(J_NAMES[j]?' · '+J_NAMES[j]:''):'Other surahs';}
+let SJ=new Map();
+function defaultJuz(name,ayah){const i=surahInfo(name);return i?juzOf(i.n,ayah||1):0;}
+function indexData(){SJ=new Map();for(const [name,g] of bySurah(verses)){const ex=g.find(v=>v.juz);
+  SJ.set(name,ex?ex.juz:defaultJuz(name,(g.find(v=>v.ayah!=null)||{}).ayah||1));}}
+function juzOfSurah(name){return SJ.has(name)?SJ.get(name):defaultJuz(name,1);}
+function surahOrder(name){const i=surahInfo(name);return i?i.n:1000;}
+function sortSurahs(names){return names.sort((a,b)=>surahOrder(a)-surahOrder(b)||String(a).localeCompare(String(b)));}
+function byJuz(list){const m=new Map();for(const name of bySurah(list).keys()){const j=juzOfSurah(name);if(!m.has(j))m.set(j,[]);m.get(j).push(name);}
+  for(const a of m.values())sortSurahs(a);return new Map([...m.entries()].sort((x,y)=>(x[0]||99)-(y[0]||99)));}
+function setStatus(el,main,sub){el.innerHTML='';const a=document.createElement('span');a.textContent=main;el.append(a);if(sub){const b=document.createElement('span');b.className='sub';b.textContent=sub;el.append(b);}}
+async function playClip(src,start,end,tok,onT,rate){await useSrc(src);if(tok!==run)return;audio.playbackRate=rate||prefs.speed;audio.currentTime=start||0;await audio.play();await waitTo(end,tok,onT);audio.pause();}
+async function holdWake(){try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){wake=null}}
+
+/* ---------- juz mode ---------- */
+if(prefs.jSurah===undefined)prefs.jSurah=1;if(prefs.jRounds===undefined)prefs.jRounds=1;if(prefs.jIst===undefined)prefs.jIst=true;if(prefs.jBas===undefined)prefs.jBas=true;
+function jSurahNames(){return byJuz(verses).get(jNum)||[];}
+function surahPlayable(name){return (bySurah(verses).get(name)||[]).filter(v=>pickTrack(v));}
+function openJuz(j){stop();freeInfo();if(jNum!==j){jChecked=new Set();jKnown=new Set();}jNum=j;cur=null;
+  $('#jTitle').textContent=juzName(j);jSegs();jOpeners();renderJuz();$('#jStatus').textContent='';show('juzView');}
+function renderJuz(){const box=$('#jSurahs');box.innerHTML='';const names=jSurahNames();
+  for(const n of names)if(surahPlayable(n).length&&!jKnown.has(n)){jKnown.add(n);jChecked.add(n);}
+  for(const name of names){const g=bySurah(verses).get(name)||[],info=surahInfo(name),ok=surahPlayable(name).length>0;
+    const card=document.createElement('div');card.className='acard';card.dataset.name=name;
+    const lab=document.createElement('label');lab.className='acheck';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=jChecked.has(name);cb.disabled=!ok;cb.setAttribute('aria-label','Include '+name);
+    cb.onchange=()=>{if(cb.checked)jChecked.add(name);else jChecked.delete(name);card.classList.toggle('off',!cb.checked);jSelCount();};lab.append(cb);
+    const body=document.createElement('button');body.type='button';body.className='abody';
+    const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:8px';
+    const nm=document.createElement('span');nm.className='sname';nm.textContent=name;top.append(nm);
+    if(info){const ar=document.createElement('span');ar.className='jar';ar.lang='ar';ar.textContent=info.ar;top.append(ar);}
+    const nt=document.createElement('div');nt.className='anote';
+    const l=document.createElement('span');l.textContent=g.length+(g.length===1?' ayah':' ayahs')+(ok?'':' · no recordings yet');
+    const r=document.createElement('span');r.textContent='Open ›';nt.append(l,r);
+    body.append(top,nt);onTap(body,()=>openSurah(name));
+    card.classList.toggle('off',!cb.checked);card.append(lab,body);box.append(card);}
+  if(!names.length){const e=document.createElement('div');e.className='empty';e.textContent='No surahs in this juz yet.';box.append(e);}
+  jSelCount();}
+function jSelCount(){const all=jSurahNames().filter(n=>surahPlayable(n).length).length;$('#jSelCount').textContent=jChecked.size+' of '+all+' surahs selected';$('#jPlay').disabled=!jChecked.size||playing;}
+onTap($('#jAll'),()=>{jChecked=new Set(jSurahNames().filter(n=>surahPlayable(n).length));renderJuz();});
+onTap($('#jNone'),()=>{jChecked.clear();renderJuz();});
+onTap($('#jBack'),()=>{stop();show('listView');});
+function jOpeners(){for(const [key,id,pk,txt] of [['istiadha','#jIst','jIst','Plays once at the start'],['basmala','#jBas','jBas','Not before Al-Fatiha or At-Tawbah']]){
+  const has=openerHas(key),t=$(id);t.disabled=!has;t.checked=has&&prefs[pk];
+  t.closest('.toggle').querySelector('.note').textContent=has?txt:'Record it first on the main page, under Opening recitations';}}
+$('#jIst').onchange=e=>{prefs.jIst=e.target.checked;savePrefs();};
+$('#jBas').onchange=e=>{prefs.jBas=e.target.checked;savePrefs();};
+function jSummary(){$('#jSum').textContent=(prefs.sTrack==='hm'?'Al-Husary':ownName()+(prefs.sTrack==='word'?' · word by word':' · recitation'))+' · each ayah '+prefs.sEach+'× · each surah '+(prefs.jSurah===1?'once':prefs.jSurah+'×')+' · '+({1:'once through',2:'2 rounds',3:'3 rounds',0:'non-stop'}[prefs.jRounds])+' · '+prefs.speed+'× speed';}
+function jSegs(){
+  const after=()=>{jSegs();if(!playing)renderJuz();};recSeg('#segJRec',after);ownSeg('#segJTrack',after);
+  seg('#segJEach',[[1,'1×'],[2,'2×'],[3,'3×'],[5,'5×']],'sEach',jSummary);
+  seg('#segJSurah',[[1,'Once'],[2,'2×'],[3,'3×']],'jSurah',jSummary);
+  seg('#segJRounds',[[1,'Once'],[2,'2×'],[3,'3×'],[0,'∞']],'jRounds',jSummary);
+  seg('#segJGap',[[0,'None'],[1,'1 s'],[2,'2 s']],'gap',jSummary);
+  seg('#segJSpeed',[[0.6,'0.6×'],[0.8,'0.8×'],[1,'1×'],[1.25,'1.25×']],'speed',jSummary);jSummary();}
+function jPaint(name){document.querySelectorAll('#jSurahs .acard').forEach(c=>c.classList.toggle('on',c.dataset.name===name));}
+onTap($('#jStop'),()=>{stop();jPaint(null);$('#jStatus').textContent='';});
+onTap($('#jPlay'),async()=>{
+  const names=jSurahNames().filter(n=>jChecked.has(n)&&surahPlayable(n).length);if(!names.length)return;
+  stop();const tok=++run;playing=true;$('#jStop').disabled=false;$('#jPlay').disabled=true;await holdWake();
+  const rounds=prefs.jRounds===0?Infinity:prefs.jRounds,sReps=prefs.jSurah||1,each=prefs.sEach,gapMs=prefs.gap*1000,st=$('#jStatus');
+  const opener=async(key,label,sub)=>{if(tok!==run||!openerHas(key))return;const src=await openerSrc(key);if(!src)return;setStatus(st,label,sub);await playClip(src,0,Infinity,tok);if(tok===run&&gapMs)await sleep(gapMs,tok);};
+  try{
+    if($('#jIst').checked){jPaint(null);await opener('istiadha',"A'udhu billahi");}
+    for(let r=0;r<rounds&&tok===run;r++){
+      for(let si=0;si<names.length&&tok===run;si++){const name=names[si],list=surahPlayable(name),info=surahInfo(name);
+        jPaint(name);const card=document.querySelector('#jSurahs .acard[data-name="'+CSS.escape(name)+'"]');if(card)card.scrollIntoView({block:'center',behavior:'smooth'});
+        for(let sr=0;sr<sReps&&tok===run;sr++){
+          const sub='Surah '+(si+1)+' of '+names.length+(sReps>1?' · time '+(sr+1)+' of '+sReps:'')+(rounds>1?' · round '+(r+1)+(rounds===Infinity?'':' of '+rounds):'');
+          if($('#jBas').checked&&!(info&&(info.n===1||info.n===9)))await opener('basmala',name+' · Bismillah',sub);
+          for(let a=0;a<list.length&&tok===run;a++){const v=list[a],k=pickTrack(v),t=trk(v,k),m=t.ext?null:t.marks;
+            const start=m&&m.length?m[0].s:0,end=m&&m.length&&m[m.length-1].e?m[m.length-1].e:Infinity;
+            for(let n=0;n<each&&tok===run;n++){setStatus(st,name+' · Ayah '+(v.ayah??a+1)+' · '+(n+1)+' of '+each,sub);
+              await playClip(await trackUrl(t),start,end,tok);if(tok!==run)return;if(gapMs)await sleep(gapMs,tok);}}}}}
+  }catch(e){if(tok===run)setStatus(st,"Couldn't play a recording.",'Check your internet connection.');}
+  if(tok===run){stop();jPaint(null);setStatus(st,'Done');}
+});
+
+/* ---------- admin control panel ---------- */
+function sortedVerses(){return verses.slice().sort((a,b)=>(juzOfSurah(a.surah)||99)-(juzOfSurah(b.surah)||99)||surahOrder(a.surah)-surahOrder(b.surah)||String(a.surah).localeCompare(String(b.surah))||(a.ayah??1e9)-(b.ayah??1e9));}
+function allRecs(){const out=[];for(const v of sortedVerses())for(const k of ['word','recite']){if(v.tracks[k])out.push({v,k,t:v.tracks[k],draft:false});if(v.drafts&&v.drafts[k])out.push({v,k,t:v.drafts[k],draft:true});}return out;}
+function draftCount(){let n=0;for(const v of verses)if(v.drafts)for(const k of ['word','recite'])if(v.drafts[k])n++;return n;}
+function updatePanelBadge(){const n=role==='admin'?draftCount():0;$('#teamBtn').textContent='Panel'+(n?' · '+n:'');$('#ptRec').textContent='Recordings'+(n?' ('+n+')':'');}
+function whoKey(t){return t&&t.by?((t.by.email||'').toLowerCase()||t.by.name):'';}
+function byShort(t){return (t&&t.by?(t.by.name||t.by.email):'Unknown')+(t&&t.at?' · '+new Date(t.at).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'');}
+function confirmTap(btn,label,fn){onTap(btn,()=>{if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='Tap again to confirm';setTimeout(()=>{btn.dataset.sure='';btn.textContent=label;},3000);return;}btn.dataset.sure='';fn();});}
+const PT=[['ptRec','rec'],['ptGaps','gaps'],['ptTeam','team'],['ptSet','set']];
+for(const [id,k] of PT)onTap($('#'+id),()=>{pTab=k;stop();renderPanel();});
+function openPanel(){if(role!=='admin')return;stop();show('panelView');renderPanel();loadCode();}
+function renderPanel(){if($('#panelView').hidden)return;
+  for(const [id,k] of PT){$('#'+id).setAttribute('aria-selected',pTab===k);$('#pp-'+k).hidden=pTab!==k;}
+  if(pTab==='rec')renderRecs();else if(pTab==='gaps')renderGaps();else if(pTab==='team')renderTeam();else renderSettings();}
+function fillSelect(sel,opts,val){sel.innerHTML='';for(const [v,l] of opts){const o=document.createElement('option');o.value=v;o.textContent=l;sel.append(o);}sel.value=opts.some(o=>o[0]===val)?val:'';return sel.value;}
+function renderRecs(){const recs=allRecs();
+  const juzs=[...new Set(recs.map(r=>String(juzOfSurah(r.v.surah))))].sort((a,b)=>(+a||99)-(+b||99));
+  pf.juz=fillSelect($('#fJ'),[['','All juz'],...juzs.map(j=>[j,juzName(+j)])],pf.juz);
+  const inJ=recs.filter(r=>!pf.juz||String(juzOfSurah(r.v.surah))===pf.juz);
+  pf.surah=fillSelect($('#fS'),[['','All surahs'],...sortSurahs([...new Set(inJ.map(r=>r.v.surah))]).map(x=>[x,x])],pf.surah);
+  const people=[...new Map(recs.filter(r=>r.t.by).map(r=>[whoKey(r.t),r.t.by.name||r.t.by.email])).entries()];
+  pf.by=fillSelect($('#fB'),[['','Everyone'],...people],pf.by);
+  pf.status=fillSelect($('#fSt'),[['','All recordings'],['draft','Waiting for approval'],['pub','Published']],pf.status);
+  const rows=inJ.filter(r=>(!pf.surah||r.v.surah===pf.surah)&&(!pf.by||whoKey(r.t)===pf.by)&&(!pf.status||(pf.status==='draft')===r.draft));
+  rows.sort((a,b)=>b.draft-a.draft);
+  $('#recCount').textContent=rows.length+(rows.length===1?' recording':' recordings');
+  $('#approveAll').hidden=!rows.some(r=>r.draft);
+  const box=$('#recList');box.innerHTML='';
+  for(const r of rows){const row=document.createElement('div');row.className='rrow'+(r.draft?' wait':'');
+    const top=document.createElement('div');top.className='rtop';
+    const pb=document.createElement('button');pb.type='button';pb.className='rplay';pb.textContent='▶';pb.setAttribute('aria-label','Play');onTap(pb,()=>panelPlay(r.t,pb));
+    const meta=document.createElement('div');meta.className='rmeta';const b=document.createElement('b');b.textContent=r.v.surah+' · Ayah '+(r.v.ayah??'?');
+    const n=document.createElement('span');n.className='note';n.textContent=TRACKS[r.k]+' · '+byShort(r.t);meta.append(b,n);
+    const c=document.createElement('span');c.className='chip '+(r.draft?'warn':'ok');c.textContent=r.draft?'Waiting':'Published';
+    top.append(pb,meta,c);
+    const act=document.createElement('div');act.className='ractions';
+    if(r.draft){const ap=document.createElement('button');ap.type='button';ap.className='btn primary small';ap.textContent='Approve';onTap(ap,()=>approve(r.v,r.k));
+      const rj=document.createElement('button');rj.type='button';rj.className='btn danger small';rj.textContent='Reject';confirmTap(rj,'Reject',()=>rejectDraft(r.v,r.k));act.append(ap,rj);}
+    else{const op=document.createElement('button');op.type='button';op.className='btn small';op.textContent='Open';onTap(op,()=>openPlayer(r.v));
+      const rp=document.createElement('button');rp.type='button';rp.className='btn small';rp.textContent='Replace';onTap(rp,()=>openEdit(r.v));
+      const dl=document.createElement('button');dl.type='button';dl.className='btn danger small';dl.textContent='Delete';confirmTap(dl,'Delete',()=>deletePub(r.v,r.k));act.append(op,rp,dl);}
+    row.append(top,act);box.append(row);}
+  if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent=recs.length?'No recordings match these filters.':'No recordings yet.';box.append(e);}}
+['#fJ','#fS','#fB','#fSt'].forEach((id,i)=>{$(id).onchange=e=>{pf[['juz','surah','by','status'][i]]=e.target.value;if(i===0)pf.surah='';renderRecs();};});
+async function panelPlay(t,btn){if(pPlayingBtn===btn){stop();return;}stop();const tok=++run;playing=true;pPlayingBtn=btn;btn.textContent='■';
+  try{await playClip(await trackUrl(t),0,Infinity,tok,null,1);}catch(e){toast("Couldn't play it.");}if(tok===run)stop();}
+async function approve(v,k){const d=v.drafts&&v.drafts[k];if(!d)return;const old=v.tracks[k];
+  const nv={...v,tracks:{...v.tracks,[k]:d},drafts:{...v.drafts,[k]:null}};
+  try{await putVerse(nv);await putDraft(nv);if(old&&old.path&&old.path!==d.path)FB.deleteObject(FB.ref(FB.st,old.path)).catch(()=>{});toast('Approved. Students can hear it now.');}catch(e){}}
+async function rejectDraft(v,k){const d=v.drafts&&v.drafts[k];if(!d)return;
+  try{await putDraft({...v,drafts:{...v.drafts,[k]:null}});FB.deleteObject(FB.ref(FB.st,d.path)).catch(()=>{});toast('Draft removed');}catch(e){toast("Couldn't remove it: "+(e.code||'error'));}}
+async function deletePub(v,k){const t=v.tracks[k];if(!t)return;
+  try{await putVerse({...v,tracks:{...v.tracks,[k]:null}});FB.deleteObject(FB.ref(FB.st,t.path)).catch(()=>{});toast('Recording deleted');}catch(e){}}
+onTap($('#approveAll'),async()=>{const list=allRecs().filter(r=>r.draft);if(!list.length)return;$('#approveAll').disabled=true;
+  const byV=new Map();for(const r of list){if(!byV.has(r.v.id))byV.set(r.v.id,{v:r.v,ks:[]});byV.get(r.v.id).ks.push(r.k);}
+  try{for(const {v,ks} of byV.values()){const nv={...v,tracks:{...v.tracks},drafts:{...v.drafts}};const olds=[];
+      for(const k of ks){if(nv.tracks[k]&&nv.tracks[k].path!==nv.drafts[k].path)olds.push(nv.tracks[k].path);nv.tracks[k]=nv.drafts[k];nv.drafts[k]=null;}
+      await putVerse(nv);await putDraft(nv);olds.forEach(p=>FB.deleteObject(FB.ref(FB.st,p)).catch(()=>{}));}
+    toast('Approved '+list.length+(list.length===1?' recording':' recordings'));}catch(e){}
+  finally{$('#approveAll').disabled=false;}});
+function renderGaps(){const box=$('#gapList');box.innerHTML='';let total=0,full=0,any=false;
+  for(const [j,names] of byJuz(verses))for(const name of names){const g=bySurah(verses).get(name)||[];const issues=[];
+    for(const v of g){total++;const miss=[];if(!v.tracks.word)miss.push('word by word');if(!v.tracks.recite)miss.push('recitation');
+      const dr=v.drafts&&(v.drafts.word||v.drafts.recite);if(!miss.length)full++;else issues.push({a:v.ayah??1e9,v,text:'Ayah '+(v.ayah??'?')+' · needs '+miss.join(' and ')+(dr?' (draft waiting)':'')});}
+    const nums=g.map(v=>v.ayah).filter(x=>x!=null);if(nums.length){const max=Math.max(...nums);for(let a=1;a<=max;a++)if(!nums.includes(a))issues.push({a,add:a,text:'Ayah '+a+' · not added yet'});}
+    if(!issues.length)continue;any=true;issues.sort((x,y)=>x.a-y.a);
+    if(!g.some(v=>v.tracks.word||v.tracks.recite)&&issues.every(x=>x.v)){const h=document.createElement('div');h.className='gaphead';h.textContent=name+' · '+juzName(j);box.append(h);
+      const b=document.createElement('button');b.type='button';b.className='gaprow';const l=document.createElement('span');l.textContent='All '+g.length+' ayahs · no recordings of yours yet (Al-Husary plays instead)';
+      const r=document.createElement('span');r.className='note';r.textContent='Open ›';b.append(l,r);onTap(b,()=>openSurah(name));box.append(b);continue;}
+    const h=document.createElement('div');h.className='gaphead';h.textContent=name+' · '+juzName(j);box.append(h);
+    for(const it of issues){const b=document.createElement('button');b.type='button';b.className='gaprow';
+      const l=document.createElement('span');l.textContent=it.text;const r=document.createElement('span');r.className='note';r.textContent=it.v?'Fix ›':'Add ›';b.append(l,r);
+      onTap(b,()=>{if(it.v)openEdit(it.v);else{lastSurah=name;openEdit(null);$('#fAyah').value=it.add;$('#fJuz').value=juzOfSurah(name)||'';}});box.append(b);}}
+  $('#gapSum').textContent=total?full+' of '+total+' ayahs have both recordings published.':'No ayahs yet.';
+  if(!any&&total){const e=document.createElement('div');e.className='empty';e.textContent='Nothing missing. Every ayah has both recordings.';box.append(e);}}
+function renderTeam(){const box=$('#teamList');box.innerHTML='';const c=new Map();
+  for(const r of allRecs()){const k=whoKey(r.t);if(!k)continue;const x=c.get(k)||{pub:0,draft:0};r.draft?x.draft++:x.pub++;c.set(k,x);}
+  const meE=(me&&me.email||'').toLowerCase();
+  const rows=[{id:meE,name:(me&&me.displayName||meE)+' (you, admin)',self:true},...teamDocs];
+  for(const m of rows){const row=document.createElement('div');row.className='member';
+    const who=document.createElement('div');who.className='who';const b=document.createElement('b');b.textContent=m.name||m.email||m.id;
+    const em=document.createElement('span');em.className='note';const x=c.get(m.id)||{pub:0,draft:0};
+    em.textContent=m.id+' · '+x.pub+' published'+(x.draft?' · '+x.draft+' waiting':'');who.append(b,em);row.append(who);
+    if(!m.self){const rm=document.createElement('button');rm.type='button';rm.className='btn danger small';rm.textContent='Remove';
+      confirmTap(rm,'Remove',async()=>{try{await FB.deleteDoc(FB.doc(FB.db,'team',m.id));toast('Removed '+m.id);}catch(e){toast("Couldn't remove: "+(e.code||'error'));}});row.append(rm);}
+    box.append(row);}}
+function renderSettings(){renderReciters();
+  const box=$('#segKid');box.innerHTML='';for(const n of [1,2,3,5]){const b=document.createElement('button');b.type='button';b.textContent=n+'×';b.setAttribute('aria-pressed',(settings.kidRepeat||3)===n);
+    onTap(b,async()=>{try{await FB.setDoc(FB.doc(FB.db,'config','settings'),{...settings,kidRepeat:n,updated:Date.now()});settings.kidRepeat=n;renderSettings();toast('Students will hear each word '+n+'×');}catch(e){toast("Couldn't save: "+(e.code||'error'));}});box.append(b);}
+  const sj=$('#sjList');sj.innerHTML='';
+  for(const [,names] of byJuz(verses))for(const name of names){const row=document.createElement('label');row.className='sjrow';
+    const l=document.createElement('span');l.textContent=name;const inp=document.createElement('input');inp.type='text';inp.inputMode='numeric';inp.value=juzOfSurah(name)||'';inp.setAttribute('aria-label','Juz for '+name);
+    inp.onchange=()=>{const j=parseInt(inp.value,10);if(!(j>=1&&j<=30)){toast('Juz should be a number from 1 to 30.');inp.value=juzOfSurah(name)||'';return;}setSurahJuz(name,j);};
+    row.append(l,inp);sj.append(row);}
+  if(!verses.length){const e=document.createElement('p');e.className='note';e.textContent='No surahs yet.';sj.append(e);}}
+async function setSurahJuz(name,j){const g=bySurah(verses).get(name)||[];try{for(const v of g)if(v.juz!==j)await putVerse({...v,juz:j});toast(name+' is now in '+juzName(j));}catch(e){}}
+async function deliverFiles(files){
+  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title:'Tikrar'});return true;}catch(e){if(e&&e.name==='AbortError')return false;}}
+  for(let i=0;i<files.length;i++){const a=document.createElement('a');a.href=URL.createObjectURL(files[i]);a.download=files[i].name;document.body.append(a);a.click();
+    const h=a.href;setTimeout(()=>{URL.revokeObjectURL(h);a.remove();},6000);if(i<files.length-1)await new Promise(r=>setTimeout(r,700));}
+  return true;}
+onTap($('#backupBtn'),async()=>{if(!verses.length){toast('Nothing to back up yet.');return;}const btn=$('#backupBtn');btn.disabled=true;btn.textContent='Preparing…';
+  try{const d=new Date();const name='tikrar-backup-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+    if(await deliverFiles([await makeFile(name,verses)]))toast('Backup saved: '+name);}
+  catch(e){toast(e instanceof TypeError?"Backup couldn't download the recordings. It needs the one-time download setup.":'Backup failed. Try again.');}
+  finally{btn.disabled=false;btn.textContent='Back up everything';}});
+onTap($('#previewKid'),()=>{kidPreview=true;stop();showHome();});
+onTap($('#kidExit'),()=>{kidPreview=false;stop();if(role==='admin')openPanel();else showHome();});
+
+/* ---------- Quran text from the web ---------- */
+const TEXT_CACHE={};
+function stripBasmala(t){const ws=t.split(/\s+/);if(ws.length>4&&bareAr(ws.slice(0,4).join(' '))==='بسم الله الرحمن الرحيم')return ws.slice(4).join(' ');return t;}
+async function getJson(u){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);try{const r=await fetch(u,{signal:ctl.signal});if(!r.ok)throw new Error('http '+r.status);return await r.json();}finally{clearTimeout(tm);}}
+async function fetchSurahText(n){if(TEXT_CACHE[n])return TEXT_CACHE[n];let ayahs=null;
+  try{const j=await getJson('https://api.alquran.cloud/v1/surah/'+n+'/quran-uthmani');ayahs=j.data.ayahs.map(a=>a.text);}catch(e){}
+  if(!ayahs||ayahs.length!==AYAH_COUNTS[n-1]){try{const j=await getJson('https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number='+n);ayahs=j.verses.map(v=>v.text_uthmani);}catch(e){}}
+  if(!ayahs||ayahs.length!==AYAH_COUNTS[n-1])throw new Error('text');
+  ayahs=ayahs.map(x=>String(x).replace(/\s+/g,' ').trim());if(n!==1&&n!==9)ayahs[0]=stripBasmala(ayahs[0]);
+  return TEXT_CACHE[n]=ayahs;}
+onTap($('#getText'),async()=>{const i=surahInfo($('#fSurah').value),a=parseInt(String($('#fAyah').value).replace(/[٠-٩]/g,d=>AR_DIG.indexOf(d)),10);
+  if(!i){toast('Type a surah name Tikrar knows, like Al-Mulk.');return;}if(!(a>=1&&a<=AYAH_COUNTS[i.n-1])){toast(i.en+' has '+AYAH_COUNTS[i.n-1]+' ayahs. Type an ayah number first.');return;}
+  const b=$('#getText');b.disabled=true;b.textContent='Getting…';
+  try{const t=await fetchSurahText(i.n);$('#fText').value=t[a-1];toast('Text filled in for '+i.en+' '+a);}catch(e){toast("Couldn't get the text. Check your internet, or paste it in.");}
+  finally{b.disabled=false;b.textContent='Fill in the text';}});
+let adding=false;
+async function addSurahs(nums){if(adding||role!=='admin')return;adding=true;const prog=$('#addProg');let made=0;
+  for(const id of ['#addAmma','#addOneBtn'])$(id).disabled=true;
+  try{for(const n of nums){const info=SURAHS[n-1];prog.textContent='Getting '+info.en+'…';
+      const ayahs=await fetchSurahText(n);
+      const existing=verses.filter(v=>{const i=surahInfo(v.surah);return i&&i.n===n;});
+      const name=existing.length?existing[0].surah:info.en,have=new Set(existing.map(v=>v.ayah)),juz=(existing.find(v=>v.juz)||{}).juz||juzOf(n,1);
+      const todo=[];for(let a=1;a<=ayahs.length;a++)if(!have.has(a))todo.push(a);
+      for(let k=0;k<todo.length;k+=20){await Promise.all(todo.slice(k,k+20).map(a=>putVerse({id:'q'+pad3(n)+pad3(a),surah:name,ayah:a,title:name+' '+a,text:ayahs[a-1],juz,
+          created:Date.UTC(2026,0,1)+n*1000+a,tracks:{word:null,recite:null},extMarks:null})));
+        made+=Math.min(20,todo.length-k);prog.textContent=info.en+' · '+Math.min(k+20,todo.length)+' of '+todo.length+' new ayahs';}}
+    prog.textContent='Done. Added '+made+(made===1?' ayah':' ayahs')+'.';toast('Added '+made+' ayahs');}
+  catch(e){prog.textContent=e&&e.message==='text'?"Couldn't get the Quran text. Check your internet and try again; ayahs already added are kept.":'Stopped: '+(e&&e.code||e&&e.message||'error')+'. Ayahs already added are kept.';}
+  finally{adding=false;for(const id of ['#addAmma','#addOneBtn'])$(id).disabled=false;}}
+onTap($('#addAmma'),()=>{const a=[];for(let n=78;n<=114;n++)a.push(n);addSurahs(a);});
+onTap($('#addOneBtn'),()=>{const i=surahInfo($('#addOne').value);if(!i){toast('Type a surah name or number, like Al-Mulk or 67.');return;}addSurahs([i.n]);});
+function renderReciters(){$('#ownName').value=settings.ownName||'';const box=$('#recList2');box.innerHTML='';
+  for(const [name,note] of [[ownName()+' (you)','Your recordings. Students hear these first.'],["Al-Husary · Mu'allim",'Slow teaching recitation, ayah by ayah from EveryAyah. Plays where you have no recording.']]){
+    const r=document.createElement('div');r.className='recitem';const w=document.createElement('div');w.className='who';const b=document.createElement('b');b.textContent=name;
+    const n=document.createElement('span');n.className='note';n.textContent=note;w.append(b,n);r.append(w);box.append(r);}}
+onTap($('#ownNameSave'),async()=>{const v=$('#ownName').value.trim();if(!v){toast('Type your name.');return;}
+  try{await FB.setDoc(FB.doc(FB.db,'config','settings'),{...settings,ownName:v,updated:Date.now()});settings.ownName=v;renderReciters();toast('Saved. Students see you as '+v+'.');}catch(e){toast("Couldn't save: "+(e.code||'error'));}});
+
+/* ---------- student screen for kids ---------- */
+function kOk(v){return hasPub(v)||extAvail(v);}
+function kVerses(name){return (bySurah(verses).get(name)||[]).filter(kOk);}
+let kidRec='own';try{kidRec=localStorage.getItem('tikrar-kid-rec')||'own';}catch(e){}
+function renderKidRec(){const box=$('#kidRec');box.innerHTML='';for(const [k,l] of [['own',ownName()],['hm','Al-Husary']]){const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',kidRec===k);
+  onTap(b,()=>{kidRec=k;try{localStorage.setItem('tikrar-kid-rec',k)}catch(e){}renderKidRec();});box.append(b);}}
+function kTrack(v,kind){const hm=extTrack(v,'hm');if(kidRec==='hm'&&hm)return hm;const own=kind==='words'?(v.tracks.word||v.tracks.recite):(v.tracks.recite||v.tracks.word);return own||hm;}
+function renderKidHome(){renderKidRec();const box=$('#kidList');box.innerHTML='';const groups=byJuz(verses.filter(kOk));let i=0;
+  if(!groups.size){const e=document.createElement('div');e.className='empty';e.style.gridColumn='1/-1';e.textContent=dataOk?'No surahs yet. Ask your teacher.':'Loading…';box.append(e);return;}
+  const multi=groups.size>1;
+  for(const [j,names] of groups){
+    if(multi){const h=document.createElement('div');h.className='kjuz';const a=document.createElement('span');a.textContent=juzName(j);h.append(a);
+      if(J_AR[j]||j){const b=document.createElement('span');b.className='ar';b.lang='ar';b.textContent=J_AR[j]||('الجزء '+arNum(j));h.append(b);}box.append(h);}
+    for(const name of names){const info=surahInfo(name),n=kVerses(name).length;
+      const b=document.createElement('button');b.type='button';b.className='kcard'+(i++%2?' alt':'');
+      const ar=document.createElement('span');ar.className='ar';ar.lang='ar';ar.textContent=info?info.ar:name;
+      const en=document.createElement('span');en.className='en';en.textContent=name;
+      const c=document.createElement('span');c.className='n';c.textContent=n+(n===1?' ayah':' ayahs');
+      b.append(ar,en,c);onTap(b,()=>openKid(name));box.append(b);}}}
+function openKid(name){stop();kName=name;kIdx=0;const info=surahInfo(name);$('#kTitle').textContent=info?info.ar:name;$('#kSub').textContent=name;renderKid();show('kidSurah');}
+function kCur(){const list=kVerses(kName);return list[Math.min(kIdx,list.length-1)];}
+function renderKid(){const list=kVerses(kName);if(!list.length){showHome();return;}kIdx=Math.min(kIdx,list.length-1);const v=list[kIdx];
+  $('#kCount').textContent='Ayah '+(v.ayah??kIdx+1)+' · '+(kIdx+1)+' of '+list.length;
+  const box=$('#kAyah');box.innerHTML='';
+  const ws=words(v.text);let tl=[];try{tl=bsLine(v,ws);}catch(e){}
+  ws.forEach((w,i)=>{const b=document.createElement('button');b.type='button';b.className='w';const a=document.createElement('span');a.textContent=w;const t=document.createElement('span');t.className='tl';t.lang='bs';t.textContent=tl[i]||'';b.append(a,t);onTap(b,()=>kWord(i));box.append(b,document.createTextNode(' '));});
+  box.classList.toggle('notl',!bsPref('tl'));renderTr(v);
+  if(v.ayah!=null){const n=document.createElement('span');n.className='anum';n.textContent='﴿'+arNum(v.ayah)+'﴾';box.append(n);}
+  $('#kPrev').disabled=kIdx===0;$('#kNext').disabled=kIdx>=list.length-1;$('#kWords').disabled=!kTrack(v,'words');
+  const t=kTrack(v,'listen');$('#kWho').textContent=!t?'':t.ext?(kidRec==='hm'?'Recited by Al-Husary':'Recited by Al-Husary · '+ownName()+" hasn't recorded this ayah yet"):'Recited by '+ownName();kIdle();}
+function kMarks(v,t){const n=words(v.text).length;if(t.marks&&t.marks.length===n)return t.marks;if(!t._km)t._km=t.ext&&!t.env?lenSplit(t.duration||0,words(v.text)):autoFind(t.env,t.duration||0,n);return t._km;}
+function kPaint(i){document.querySelectorAll('#kAyah .w').forEach((el,j)=>el.classList.toggle('now',j===i));}
+function kIdle(){kMode=null;const L=$('#kListen'),W=$('#kWords');if(L)L.textContent='▶ Listen';if(W)W.textContent='Word by word';kPaint(-1);}
+function kReps(){return settings.kidRepeat||3;}
+async function kRun(mode,steps){if(kMode===mode){stop();return;}stop();const tok=++run;playing=true;kMode=mode;
+  if(mode==='listen')$('#kListen').textContent='■ Stop';if(mode==='words')$('#kWords').textContent='■ Stop';await holdWake();
+  try{for(const s of steps){const url=await trackUrl(s.t);
+      for(let n=0;n<s.count&&tok===run;n++){await playClip(url,s.start,s.end,tok,t=>kPaint(s.word!=null?s.word:s.marks.findIndex(m=>t>=m.s+0.03&&t<m.e)),1);if(tok!==run)return;await sleep(650,tok);}}}
+  catch(e){if(tok===run)toast("Couldn't play. Check your internet.");}
+  if(tok===run)stop();}
+async function kWord(i){const v=kCur();if(!v)return;const t=kTrack(v,'words');if(!t)return;try{await ensureDur(t);}catch(e){}const m=kMarks(v,t);if(!m[i])return;
+  kRun('w'+i,[{t,start:m[i].s,end:m[i].e,count:kReps(),word:i}]);}
+onTap($('#kListen'),async()=>{const v=kCur();if(!v)return;const t=kTrack(v,'listen');if(!t)return;if(kMode==='listen'){stop();return;}try{await ensureDur(t);}catch(e){}const m=kMarks(v,t);
+  kRun('listen',[{t,start:m.length?m[0].s:0,end:m.length?m[m.length-1].e:Infinity,count:kReps(),marks:m}]);});
+onTap($('#kWords'),async()=>{const v=kCur();if(!v)return;const t=kTrack(v,'words');if(!t)return;if(kMode==='words'){stop();return;}try{await ensureDur(t);}catch(e){}const m=kMarks(v,t);
+  const steps=m.map((x,i)=>({t,start:x.s,end:x.e,count:kReps(),word:i}));
+  const r=kTrack(v,'listen');if(r){try{await ensureDur(r);}catch(e){}const mr=kMarks(v,r);steps.push({t:r,start:mr.length?mr[0].s:0,end:mr.length?mr[mr.length-1].e:Infinity,count:1,marks:mr});}
+  kRun('words',steps);});
+onTap($('#kPrev'),()=>{if(kIdx>0){stop();kIdx--;renderKid();}});
+onTap($('#kNext'),()=>{if(kIdx<kVerses(kName).length-1){stop();kIdx++;renderKid();}});
+onTap($('#kBack'),()=>{stop();showHome();});
+
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing&&!wake&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{});});
+
+/* ---------- Bosnian pronunciation + Korkut translation ---------- */
+/* Arabic (with harakat) -> Bosnian Latin transcription, the way Bosnian ilmihals write it:
+   "Bismillahir-Rahmanir-Rahim", "Elhamdu lillahi Rabbil-alemin", "Kul huvallahu ehad".
+   bsAyah(text) returns one string per word, in the same order as the Arabic words. */
+(function (root) {
+  const FATHA = 'َ', DAMMA = 'ُ', KASRA = 'ِ', SHADDA = 'ّ', SUKUN = 'ْ',
+    FATHATAN = 'ً', DAMMATAN = 'ٌ', KASRATAN = 'ٍ', DAGGER = 'ٰ', MADDA = 'ٓ',
+    USUKUN = 'ۡ', SMALL_WAW = 'ۥ', SMALL_YA = 'ۦ', WASL = 'ٱ';
+  const CONS = {
+    'ب': 'b', 'ت': 't', 'ث': 's', 'ج': 'dž', 'ح': 'h', 'خ': 'h', 'د': 'd', 'ذ': 'z', 'ر': 'r', 'ز': 'z',
+    'س': 's', 'ش': 'š', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': '\'', 'غ': 'g', 'ف': 'f', 'ق': 'k',
+    'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'v', 'ي': 'j', 'ء': '\'', 'أ': '\'', 'إ': '\'',
+    'ؤ': '\'', 'ئ': '\'', 'ة': 't', 'ى': 'j', 'ا': '', 'آ': '\''
+  };
+  // fatha is read "a" on these (and before them when they close the syllable); "e" elsewhere
+  const HEAVY = new Set(['ر', 'ح', 'خ', 'ع', 'غ', 'ق', 'ص', 'ض', 'ط', 'ظ']);
+  const CLOSE_HEAVY = new Set(['ح', 'خ', 'ع', 'غ', 'ص', 'ض', 'ط', 'ظ']);
+  const SUN = new Set(['ت', 'ث', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ل', 'ن']);
+  const VOW = new Set([FATHA, DAMMA, KASRA, FATHATAN, DAMMATAN, KASRATAN]);
+
+  // split a word into letters, each with its marks
+  function letters(word) {
+    const out = [];
+    for (const ch of word.normalize('NFC')) {
+      if (ch === 'ـ') continue; // tatweel
+      if (/[ً-ٰٓۡۥۦ]/.test(ch)) { if (out.length) out[out.length - 1].m += ch; continue; }
+      if (/[ؐ-ؚۖ-ۭ]/.test(ch)) continue; // pause and other small Quran signs
+      if (/[ء-يٱ]/.test(ch)) out.push({ c: ch, m: '' });
+    }
+    // simple spelling: a plain alif right after a one-letter prefix (وَ فَ بِ لِ كَ) that starts a silent syllable is hamzat al-wasl
+    if (out.length > 3 && out[1].c === 'ا' && !vowelOf(out[1].m) && 'وفبلك'.includes(out[0].c) && vowelOf(out[0].m) &&
+        (!vowelOf(out[2].m) || out[2].m.includes(SUKUN))) out[1].c = WASL;
+    return out;
+  }
+  const vowelOf = m => [FATHA, DAMMA, KASRA, FATHATAN, DAMMATAN, KASRATAN].find(v => m.includes(v)) || '';
+  const hasSukun = l => l && (l.m.includes(SUKUN) || l.m.includes(USUKUN));
+  const isArticleLam = (L, i) => L[i] && L[i].c === 'ل' && i === 1 && (L[0].c === WASL || L[0].c === 'ا') && !vowelOf(L[1].m);
+
+  function fathaSound(L, i) {
+    const c = L[i].c, nx = L[i + 1];
+    if (L[i].m.includes(DAGGER) || (!L[i].m.includes(FATHATAN) && nx && (nx.c === 'ا' || nx.c === 'آ' || (nx.c === 'ى' && !vowelOf(nx.m))))) return 'a';
+    if (c === 'ل' && L[i].m.includes(SHADDA) && nx && nx.c === 'ه' && L[i - 1] && L[i - 1].c === 'ل') return 'a'; // Allah
+    if (HEAVY.has(c)) return 'a';
+    const n = L[i + 1];
+    if (n && CLOSE_HEAVY.has(n.c) && hasSukun(n)) return 'a';
+    return 'e';
+  }
+
+  function word(w, opts) {
+    const L = letters(w);
+    if (!L.length) return '';
+    let s = '', i = 0, article = false, single = 0;
+    // word-initial hamzat al-wasl
+    if (L[0].c === WASL || (L[0].c === 'ا' && !vowelOf(L[0].m) && L.length > 2)) {
+      const art = L[1] && L[1].c === 'ل' && (hasSukun(L[1]) || !vowelOf(L[1].m)) && L.length > 2;
+      if (opts.first) {
+        if (art) s += 'e';
+        else { const third = L[2] && vowelOf(L[2].m); s += third === DAMMA ? 'u' : 'i'; }
+      }
+      i = 1;
+      if (art) {
+        article = true;
+        const sun = L[2] && SUN.has(L[2].c) && L[2].m.includes(SHADDA) && !(L[2].c === 'ل' && L[3] && L[3].c === 'ه');
+        if (sun) { i = 2; s += consOnly(L[2]) + '-'; single = 2; }
+        else if (L[2] && L[2].c === 'ل' && L[2].m.includes(SHADDA)) { i = 2; } /* Allah, ellezi */
+        else { s += 'l-'; i = 2; }
+      }
+    }
+    for (; i < L.length; i++) {
+      const l = L[i], c = l.c, m = l.m, prev = L[i - 1], last = i === L.length - 1;
+      if (c === WASL && i > 0) {
+        const n1 = L[i + 1], n2 = L[i + 2];
+        if (n1 && n1.c === 'ل' && !vowelOf(n1.m) && n2) {
+          if (SUN.has(n2.c) && n2.m.includes(SHADDA) && n2.c !== 'ل') { s += consOnly(n2) + '-'; single = i + 2; i += 1; continue; }
+          if (n2.c === 'ل' && n2.m.includes(SHADDA)) { i += 1; continue; }
+          s += 'l-'; i += 1; continue;
+        }
+        continue;
+      }
+      const v = vowelOf(m);
+      // long vowels and silent letters
+      if (c === 'ا' || c === 'ى' && !v) {
+        if (prev && (vowelOf(prev.m) === FATHA || prev.m.includes(DAGGER))) { /* long a, already written */ continue; }
+        if (c === 'ى' && prev && !vowelOf(prev.m)) { s += 'a'; continue; }
+        continue; // silent alif (e.g. after plural waw)
+      }
+      if (c === 'آ') { s += (i === 0 || (prev && vowelOf(prev.m) === FATHA)) ? (i === 0 ? 'a' : '') : '\'a'; continue; }
+      if ((c === 'و' || c === 'ي') && !v && !m.includes(SHADDA) && prev) {
+        const pv = vowelOf(prev.m);
+        if (c === 'و' && pv === DAMMA) continue;            // long u
+        if (c === 'ي' && pv === KASRA) continue;            // long i
+        if (pv === FATHA && hasSukun(l)) { s += c === 'و' ? 'v' : 'j'; continue; } // ev / ej
+        if (!hasSukun(l) && pv !== FATHA) continue;          // plain long vowel letter in simple spelling
+      }
+      // consonant
+      let k = CONS[c] !== undefined ? CONS[c] : '';
+      if ((c === 'ع' || c === 'ء' || c === 'أ' || c === 'إ' || c === 'ؤ' || c === 'ئ')) {
+        if (i === 0 || (i === 2 && article) || (s.endsWith('-'))) k = '';
+      }
+      if (c === 'ة') { k = (last && opts.pause) ? 'h' : 't'; }
+      if (m.includes(SHADDA) && k && i !== 0 && i !== single) s += k + k; else s += k;
+      // vowel
+      if (last && opts.pause) {
+        if (v === FATHATAN && c !== 'ة') s += fathaSound(L, i);
+        continue;
+      }
+      if (v === FATHA) s += (m.includes(DAGGER) ? 'a' : fathaSound(L, i));
+      else if (v === DAMMA) s += 'u';
+      else if (v === KASRA) s += 'i';
+      else if (v === FATHATAN) s += fathaSound(L, i) + 'n';
+      else if (v === DAMMATAN) s += 'un';
+      else if (v === KASRATAN) s += 'in';
+      else if (m.includes(DAGGER)) s += 'a';
+      if (!v && m.includes(DAGGER) === false && m.includes(MADDA) && c === 'ا') s += 'a';
+    }
+    // Allah, Rabb etc.
+    s = s.replace(/'{2,}/g, '\'').replace(/^-/, '').replace(/^ellah/, 'Allah');
+    return s;
+  }
+  function consOnly(l) { return CONS[l.c] || ''; }
+
+  function bsAyah(text) {
+    const ws = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const out = ws.map((w, i) => word(w, { first: i === 0, pause: i === ws.length - 1 }));
+    return out.map((t, i) => {
+      let x = t;
+      if (i === 0) x = x.charAt(0).toUpperCase() + x.slice(1);
+      return x.replace(/lillah/, 'lillah');
+    });
+  }
+  root.bsAyah = bsAyah;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+function bsLine(v,ws){const t=bsAyah(ws.join(' '));return t;}
+function bsPref(k){try{return localStorage.getItem('tikrarbs-'+k)!=='0'}catch(e){return true}}
+function bsSet(k,on){try{localStorage.setItem('tikrarbs-'+k,on?'1':'0')}catch(e){}}
+const BS_TR={};
+function trKey(n){return 'tikrarbs-korkut-'+n;}
+function trCached(n){if(BS_TR[n])return BS_TR[n];try{const x=JSON.parse(localStorage.getItem(trKey(n))||'null');if(x&&x.length)return BS_TR[n]=x;}catch(e){}return null;}
+async function fetchTr(n){const c=trCached(n);if(c)return c;
+  const j=await getJson('https://api.alquran.cloud/v1/surah/'+n+'/bs.korkut');const a=j.data.ayahs.map(x=>String(x.text).trim());
+  if(a.length!==AYAH_COUNTS[n-1])throw new Error('count');BS_TR[n]=a;try{localStorage.setItem(trKey(n),JSON.stringify(a))}catch(e){}return a;}
+function surahNum(v){const i=surahInfo(v.surah||kName);return i?i.n:null;}
+async function renderTr(v){const el=$('#bsTr');const on=bsPref('tr');$('#bsTrBtn').setAttribute('aria-pressed',on);$('#bsTlBtn').setAttribute('aria-pressed',bsPref('tl'));
+  if(!on||v.ayah==null){el.hidden=true;return;}const n=surahNum(v);if(!n){el.hidden=true;return;}
+  el.hidden=false;const c=trCached(n);if(c){el.textContent=c[v.ayah-1]||'';addSrc(el);return;}
+  el.textContent='…';try{const a=await fetchTr(n);if(kCur()===v){el.textContent=a[v.ayah-1]||'';addSrc(el);}}catch(e){if(kCur()===v)el.textContent='Meaning needs internet the first time. Tap Download while online to save it.';}}
+function addSrc(el){const s=document.createElement('span');s.className='src';s.textContent='Prijevod: Besim Korkut';el.append(s);}
+onTap($('#bsTlBtn'),()=>{const on=!bsPref('tl');bsSet('tl',on);$('#kAyah').classList.toggle('notl',!on);$('#bsTlBtn').setAttribute('aria-pressed',on);});
+onTap($('#bsTrBtn'),()=>{bsSet('tr',!bsPref('tr'));const v=kCur();if(v)renderTr(v);});
+/* ---------- download for offline + install as an app ---------- */
+const AUDIO_CACHE='tikrar-audio';let installEvt=null,dlBusy=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;});
+window.addEventListener('appinstalled',()=>{installEvt=null;toast('Tekrar is on your home screen');});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const dlBtn=$('#dlBtn');dlBtn.hidden=!('caches' in window);
+function dlLabel(){let d=false;try{d=localStorage.getItem('tikrarbs-offline')==='1'}catch(e){}dlBtn.textContent=d?'Downloaded ✓':'Download';}
+dlLabel();
+function allAudioJobs(){const jobs=[];
+  for(const v of verses){for(const k of ['word','recite']){const t=v.tracks&&v.tracks[k];if(t)jobs.push(()=>trackUrl(t));}
+    if(extAvail(v)){const t=extTrack(v,'hm');if(t)jobs.push(()=>Promise.resolve(t.url));}}
+  for(const key of ['istiadha','basmala']){const t=OP[key]&&OP[key].tracks.recite;if(t)jobs.push(()=>trackUrl(t));}
+  return jobs;}
+async function saveAllTr(){const ns=new Set();for(const v of verses){const n=surahNum(v);if(n)ns.add(n);}let bad=0;for(const n of ns){try{await fetchTr(n);}catch(e){bad++;}}return bad;}
+async function saveOne(cache,url){if(await cache.match(url))return;
+  let r;try{r=await fetch(url,{mode:'cors',credentials:'omit'});}catch(e){r=await fetch(url,{mode:'no-cors',credentials:'omit'});}
+  if(!r.ok&&r.type!=='opaque')throw new Error('http '+r.status);await cache.put(url,r);}
+async function downloadAll(){if(dlBusy)return;
+  if(!dataOk||!verses.length){toast('Open Tikrar with internet first, then tap Download.');return;}
+  if(!navigator.onLine){toast('Connect to the internet to download.');return;}
+  dlBusy=true;dlBtn.disabled=true;let done=0,failed=0;const jobs=allAudioJobs(),total=jobs.length;
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();}catch(e){}
+  const cache=await caches.open(AUDIO_CACHE);
+  const step=()=>{dlBtn.textContent='Downloading '+done+' / '+total;};step();
+  const why={};let i=0;
+  async function worker(){while(i<jobs.length){const job=jobs[i++];let url='';
+    try{url=await job();try{await saveOne(cache,url);}catch(e){await saveOne(cache,url);}}
+    catch(e){failed++;let h='link';try{h=new URL(url).hostname.replace('firebasestorage.googleapis.com','your recordings').replace('everyayah.com','Al-Husary');}catch(_){h='getting link';}
+      const k=h+': '+((e&&(e.code||e.name))||'error')+(e&&e.message?' ('+String(e.message).slice(0,80)+')':'');why[k]=(why[k]||0)+1;console.warn('Tikrar download',url,e);}
+    done++;step();}}
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  const trBad=await saveAllTr();if(trBad){failed+=trBad;why['Korkut meaning: no internet']=(why['Korkut meaning: no internet']||0)+trBad;}
+  dlBusy=false;dlBtn.disabled=false;
+  const note=$('#dlNote');
+  if(failed){note.hidden=false;note.innerHTML='';
+    const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px';
+    const msg=document.createElement('span');msg.style.flex='1';msg.textContent=failed+' of '+total+" recordings didn't download.";
+    const x=document.createElement('button');x.type='button';x.className='btn small';x.textContent='✕';x.setAttribute('aria-label','Close');onTap(x,()=>{note.hidden=true;});
+    row.append(msg,x);const det=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Details';sum.style.cursor='pointer';
+    const pre=document.createElement('div');pre.style.cssText='font-size:.8rem;margin-top:6px';pre.textContent=Object.entries(why).map(([k,n])=>n+' × '+k).join('\n');pre.style.whiteSpace='pre-line';
+    det.append(sum,pre);note.append(row,det);}
+  else{note.hidden=true;try{localStorage.setItem('tikrarbs-offline','1')}catch(e){}}
+  dlLabel();if(failed)toast("Some recordings didn't download. Details are at the top.");
+  if(installEvt){dlBtn.textContent='Install app';if(!failed)toast('Saved. Tap Install app to put Tikrar on your home screen.');}
+  else if(failed){}
+  else if(window.matchMedia('(display-mode: standalone)').matches)toast('Saved. Tikrar now works with no internet.');
+  else if(/iphone|ipad/i.test(navigator.userAgent))toast('Saved. To add the app: tap Share, then "Add to Home Screen".');
+  else toast('Saved. To add the app: open the Chrome menu ⋮, then "Add to Home screen".');}
+onTap(dlBtn,async()=>{if(installEvt&&dlBtn.textContent==='Install app'){const e=installEvt;installEvt=null;try{await e.prompt();}catch(err){}dlLabel();return;}downloadAll();});
+
+load();
+})();
+</script>
+</body>
+</html>
