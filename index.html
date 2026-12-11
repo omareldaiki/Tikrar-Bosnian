@@ -531,7 +531,7 @@ details.panel[open]>summary::after{content:"▴"}
   <!-- KIDS: surah cards -->
   <main id="kidHome" hidden>
     <div class="kid-hello"><span class="kid-salam" lang="ar">بِسْمِ اللَّهِ</span><span class="note">Tap a surah to start</span></div>
-    <div class="kid-rec"><span class="label">Reciter</span><div class="seg" id="kidRec"></div></div>
+    <div class="kid-rec" hidden><span class="label">Reciter</span><div class="seg" id="kidRec"></div></div>
     <div class="kidlist" id="kidList"></div>
     <button class="btn admin-only" id="kidExit" type="button">Exit student preview</button>
   </main>
@@ -1529,12 +1529,12 @@ onTap($('#ownNameSave'),async()=>{const v=$('#ownName').value.trim();if(!v){toas
   try{await FB.setDoc(FB.doc(FB.db,'config','settings'),{...settings,ownName:v,updated:Date.now()});settings.ownName=v;renderReciters();toast('Saved. Students see you as '+v+'.');}catch(e){toast("Couldn't save: "+(e.code||'error'));}});
 
 /* ---------- student screen for kids ---------- */
-function kOk(v){return hasPub(v)||extAvail(v);}
+function kOk(v){return extAvail(v);} // Bosnian app: Al-Husary only
 function kVerses(name){return (bySurah(verses).get(name)||[]).filter(kOk);}
 let kidRec='own';try{kidRec=localStorage.getItem('tikrar-kid-rec')||'own';}catch(e){}
 function renderKidRec(){const box=$('#kidRec');box.innerHTML='';for(const [k,l] of [['own',ownName()],['hm','Al-Husary']]){const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',kidRec===k);
   onTap(b,()=>{kidRec=k;try{localStorage.setItem('tikrar-kid-rec',k)}catch(e){}renderKidRec();});box.append(b);}}
-function kTrack(v,kind){const hm=extTrack(v,'hm');if(kidRec==='hm'&&hm)return hm;const own=kind==='words'?(v.tracks.word||v.tracks.recite):(v.tracks.recite||v.tracks.word);return own||hm;}
+function kTrack(v,kind){return extTrack(v,'hm');}
 function renderKidHome(){renderKidRec();const box=$('#kidList');box.innerHTML='';const groups=byJuz(verses.filter(kOk));let i=0;
   if(!groups.size){const e=document.createElement('div');e.className='empty';e.style.gridColumn='1/-1';e.textContent=dataOk?'No surahs yet. Ask your teacher.':'Loading…';box.append(e);return;}
   const multi=groups.size>1;
@@ -1557,7 +1557,7 @@ function renderKid(){const list=kVerses(kName);if(!list.length){showHome();retur
   box.classList.toggle('notl',!bsPref('tl'));renderTr(v);
   if(v.ayah!=null){const n=document.createElement('span');n.className='anum';n.textContent='﴿'+arNum(v.ayah)+'﴾';box.append(n);}
   $('#kPrev').disabled=kIdx===0;$('#kNext').disabled=kIdx>=list.length-1;$('#kWords').disabled=!kTrack(v,'words');
-  const t=kTrack(v,'listen');$('#kWho').textContent=!t?'':t.ext?(kidRec==='hm'?'Recited by Al-Husary':'Recited by Al-Husary · '+ownName()+" hasn't recorded this ayah yet"):'Recited by '+ownName();kIdle();}
+  const t=kTrack(v,'listen');$('#kWho').textContent=t?'Recited by Al-Husary':'';kIdle();}
 function kMarks(v,t){const n=words(v.text).length;if(t.marks&&t.marks.length===n)return t.marks;if(!t._km)t._km=t.ext&&!t.env?lenSplit(t.duration||0,words(v.text)):autoFind(t.env,t.duration||0,n);return t._km;}
 function kPaint(i){document.querySelectorAll('#kAyah .w').forEach((el,j)=>el.classList.toggle('now',j===i));}
 function kIdle(){kMode=null;const L=$('#kListen'),W=$('#kWords');if(L)L.textContent='▶ Listen';if(W)W.textContent='Word by word';kPaint(-1);}
@@ -1741,9 +1741,7 @@ const dlBtn=$('#dlBtn');dlBtn.hidden=!('caches' in window);
 function dlLabel(){let d=false;try{d=localStorage.getItem('tikrarbs-offline')==='1'}catch(e){}dlBtn.textContent=d?'Downloaded ✓':'Download';}
 dlLabel();
 function allAudioJobs(){const jobs=[];
-  for(const v of verses){for(const k of ['word','recite']){const t=v.tracks&&v.tracks[k];if(t)jobs.push(()=>trackUrl(t));}
-    if(extAvail(v)){const t=extTrack(v,'hm');if(t)jobs.push(()=>Promise.resolve(t.url));}}
-  for(const key of ['istiadha','basmala']){const t=OP[key]&&OP[key].tracks.recite;if(t)jobs.push(()=>trackUrl(t));}
+  for(const v of verses){if(extAvail(v)){const t=extTrack(v,'hm');if(t)jobs.push(()=>Promise.resolve(t.url));}}
   return jobs;}
 async function saveAllTr(){const ns=new Set();for(const v of verses){const n=surahNum(v);if(n)ns.add(n);}let bad=0;for(const n of ns){try{await fetchTr(n);}catch(e){bad++;}}return bad;}
 async function saveOne(cache,url){if(await cache.match(url))return;
