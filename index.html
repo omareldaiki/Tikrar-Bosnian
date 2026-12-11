@@ -498,7 +498,7 @@ details.panel[open]>summary::after{content:"▴"}
       <div class="panel">
         <span class="label">Reciters</span>
         <p class="note" style="margin:0">Students hear your recordings first. Where you haven't recorded an ayah yet, Al-Husary plays instead, and students can choose Al-Husary for everything.</p>
-        <div class="field"><label class="label" for="ownName">Your name as a reciter</label><input type="text" id="ownName" autocomplete="off" placeholder="e.g. Teacher"></div>
+        <div class="field"><label class="label" for="ownName">Reciter name in the Bosnian app (e.g. the imam)</label><input type="text" id="ownName" autocomplete="off" placeholder="e.g. Teacher"></div>
         <button class="btn" id="ownNameSave" type="button">Save name</button>
         <div class="reclist" id="recList2"></div>
       </div>
@@ -531,7 +531,7 @@ details.panel[open]>summary::after{content:"▴"}
   <!-- KIDS: surah cards -->
   <main id="kidHome" hidden>
     <div class="kid-hello"><span class="kid-salam" lang="ar">بِسْمِ اللَّهِ</span><span class="note">Tap a surah to start</span></div>
-    <div class="kid-rec" hidden><span class="label">Reciter</span><div class="seg" id="kidRec"></div></div>
+    <div class="kid-rec"><span class="label">Reciter</span><div class="seg" id="kidRec"></div></div>
     <div class="kidlist" id="kidList"></div>
     <button class="btn admin-only" id="kidExit" type="button">Exit student preview</button>
   </main>
@@ -637,7 +637,7 @@ const EXT={hm:{name:"Al-Husary · Mu'allim",short:'Al-Husary',folder:'Husary_Mua
 const AYAH_COUNTS=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 function pad3(x){return String(x).padStart(3,'0');}
 function extUrl(key,n,a){return 'https://everyayah.com/data/'+EXT[key].folder+'/'+pad3(n)+pad3(a)+'.mp3';}
-function ownName(){return (settings&&settings.ownName)||'Teacher';}
+function ownName(){return (settings&&settings.bsName)||'Teacher';}
 function tname(k){return k==='hm'?'Al-Husary':TRACKS[k].toLowerCase();}
 const EXAMPLE={id:'example',title:'Al-Fatiha 1 · example',surah:'Al-Fatiha',ayah:1,text:'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',tracks:{word:null,recite:null},example:true,created:0};
 const NO_AUDIO_TXT='No recording yet. Tap Record, or choose an audio file you already have.';
@@ -665,15 +665,19 @@ function vdoc(id){return FB.doc(FB.db,'verses',id);}
 function envInts(env){if(!env||!env.length)return null;let p=0;for(const x of env)if(x>p)p=x;p=p||1;return Array.from(env,x=>Math.round(x/p*255));}
 function trackToDoc(t){if(!t||!t.path)return null;return{path:t.path,duration:t.duration||0,env:t.envInts||(t.env?envInts(t.env):null),marks:t.marks||null,approx:!!t.approx,by:t.by||null,at:t.at||null,contentType:t.contentType||''};}
 function trackFromDoc(t){if(!t||!t.path)return null;return{...t,envInts:t.env||null,env:t.env?Float32Array.from(t.env,x=>x/255):null};}
-function verseToDoc(v){return{surah:v.surah||'',ayah:v.ayah??null,juz:v.juz||null,extMarks:v.extMarks||null,title:v.title||'',text:v.text||'',created:v.created||Date.now(),updated:Date.now(),
-  updatedBy:me?{uid:me.uid,name:me.displayName||me.email,email:me.email}:null,tracks:{word:trackToDoc(v.tracks.word),recite:trackToDoc(v.tracks.recite)}};}
-function verseFromDoc(id,d){return{id,surah:d.surah,ayah:d.ayah??null,juz:d.juz||null,extMarks:d.extMarks||null,title:d.title,text:d.text||'',created:d.created||0,tracks:{word:trackFromDoc(d.tracks&&d.tracks.word),recite:trackFromDoc(d.tracks&&d.tracks.recite)}};}
+/* Bosnian app: its own recordings are kept in the same ayah as tracks.bsWord / tracks.bsRecite.
+   The English recordings (tracks.word / tracks.recite) are passed through untouched and never played here. */
+const BSK={word:'bsWord',recite:'bsRecite'};
+function verseToDoc(v){const raw=v._raw||{};return{surah:v.surah||'',ayah:v.ayah??null,juz:v.juz||null,extMarks:v.extMarks||null,title:v.title||'',text:v.text||'',created:v.created||Date.now(),updated:Date.now(),
+  updatedBy:me?{uid:me.uid,name:me.displayName||me.email,email:me.email}:null,tracks:{word:null,recite:null,...raw,[BSK.word]:trackToDoc(v.tracks.word),[BSK.recite]:trackToDoc(v.tracks.recite)}};}
+function verseFromDoc(id,d){const t=d.tracks||{};return{id,_raw:t,surah:d.surah,ayah:d.ayah??null,juz:d.juz||null,extMarks:d.extMarks||null,title:d.title,text:d.text||'',created:d.created||0,tracks:{word:trackFromDoc(t[BSK.word]),recite:trackFromDoc(t[BSK.recite])}};}
 async function trackUrl(t){if(!t)throw 0;if(t.url)return t.url;if(!urlCache[t.path]){urlCache[t.path]=await FB.getDownloadURL(FB.ref(FB.st,t.path));saveUrls();}return urlCache[t.path];}
 async function putVerse(v){if(STUDENT||!FB)return;try{await FB.setDoc(vdoc(v.id),verseToDoc(v));}catch(e){toast("Couldn't save online: "+(e.code||'error'));throw e;}}
-async function delVerse(id){const v=verses.find(x=>x.id===id);await FB.deleteDoc(vdoc(id));
+async function delVerse(id){const v=verses.find(x=>x.id===id);if(!v)return;const raw=v._raw||{};
+  if(raw.word||raw.recite||Object.keys(raw).some(k=>!['word','recite',BSK.word,BSK.recite].includes(k)&&raw[k])){const keep={...v,tracks:{word:null,recite:null}};await putVerse(keep);}else await FB.deleteDoc(vdoc(id));
   if(v){for(const k of ['word','recite']){if(v.tracks[k])try{await FB.deleteObject(FB.ref(FB.st,v.tracks[k].path))}catch(e){}
       if(v.drafts&&v.drafts[k])try{await FB.deleteObject(FB.ref(FB.st,v.drafts[k].path))}catch(e){}}
-    if(v.drafts)try{await FB.deleteDoc(FB.doc(FB.db,'drafts',id))}catch(e){}}}
+    if(v.drafts)try{await FB.deleteDoc(FB.doc(FB.db,'drafts','bs_'+id))}catch(e){}}}
 /* drafts: a sub-admin's new recording waits here until the admin approves it */
 function trk(v,k){if(k==='hm')return extTrack(v,'hm');return (!STUDENT&&v.drafts&&v.drafts[k])||(v.tracks&&v.tracks[k])||null;}
 function extAvail(v){if(!v||v.example)return false;const i=surahInfo(v.surah);return !!(i&&v.ayah!=null&&v.ayah>=1&&v.ayah<=AYAH_COUNTS[i.n-1]);}
@@ -688,8 +692,8 @@ function hasPub(v){return !!(v.tracks&&(v.tracks.word||v.tracks.recite));}
 let draftsMap={};
 function attachDrafts(){for(const v of verses)v.drafts=draftsMap[v.id]||null;}
 async function putDraft(v){const d=v.drafts||{};const doc={word:trackToDoc(d.word),recite:trackToDoc(d.recite)};
-  if(!doc.word&&!doc.recite){await FB.deleteDoc(FB.doc(FB.db,'drafts',v.id));return;}
-  await FB.setDoc(FB.doc(FB.db,'drafts',v.id),{...doc,surah:v.surah||'',ayah:v.ayah??null,updated:Date.now(),by:me?{name:me.displayName||me.email,email:me.email}:null});}
+  if(!doc.word&&!doc.recite){await FB.deleteDoc(FB.doc(FB.db,'drafts','bs_'+v.id));return;}
+  await FB.setDoc(FB.doc(FB.db,'drafts','bs_'+v.id),{...doc,bosnian:true,surah:v.surah||'',ayah:v.ayah??null,updated:Date.now(),by:me?{name:me.displayName||me.email,email:me.email}:null});}
 function saveTrack(v,k){if(k==='hm'){const t=extTrack(v,'hm');if(!t)return Promise.resolve();v.extMarks={...(v.extMarks||{}),hm:t.marks,hmApprox:!!t.approx,hmDur:t.duration||0};}
   return (isDraft(v,k)?putDraft(v):putVerse(v)).catch(e=>toast("Couldn't save: "+(e&&e.code||'error')));}
 function extOf(type){return /wav/.test(type)?'wav':/mpeg|mp3/.test(type)?'mp3':/ogg/.test(type)?'ogg':/webm/.test(type)?'webm':/aac/.test(type)?'aac':'m4a';}
@@ -700,7 +704,7 @@ async function uploadTrack(vid,k,blob){
   if(blob.recorded&&buf){buf=await resample(buf,24000);a=toWav(buf);} // recorded clips become WAV so word jumps are exact
   const env=buf?envelope(buf):null;let duration=buf?buf.duration:0;
   if(!duration){const u=URL.createObjectURL(a);duration=await probeDuration(u);URL.revokeObjectURL(u);}
-  const type=a.type||'audio/mp4',path='audio/'+vid+'/'+k+'-'+Date.now()+'.'+extOf(type);
+  const type=a.type||'audio/mp4',path='audio/bs/'+vid+'/'+k+'-'+Date.now()+'.'+extOf(type);
   await FB.uploadBytes(FB.ref(FB.st,path),a,{contentType:type,cacheControl:'public,max-age=31536000'});
   return{path,duration,env,envInts:envInts(env),marks:null,approx:true,by:{uid:me.uid,name:me.displayName||me.email,email:me.email},at:Date.now(),contentType:type};}
 function byText(t){if(t&&t.ext)return 'Recited by '+EXT[t.ext].name+' (EveryAyah)';if(!t||!t.by)return '';const d=t.at?new Date(t.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';return 'Recorded by '+(t.by.name||t.by.email)+(d?' · '+d:'');}
@@ -730,10 +734,10 @@ function startData(){stopData();
       const first=!dataOk;dataOk=true;verses=list.sort((a,b)=>a.created-b.created);attachDrafts();$('#storeNote').hidden=true;
       if(first&&curView()==='gateView')showHome();renderList();},
     err=>{if(err.code==='permission-denied')lockOut(role==='listener'||role==='member'?(lastCodeWorked()?'The passcode has changed. Ask your teacher for the new one.':'Enter the passcode your teacher gave you.'):undefined);else storeWarn("Couldn't load the recordings ("+(err.code||'error')+").");}));
-  for(const key of ['istiadha','basmala'])unsubData.push(FB.onSnapshot(FB.doc(FB.db,'meta',key),d=>{const t=d.exists()?trackFromDoc(d.data().track):null;OP[key]=t?{id:key,text:OPENERS[key].text,tracks:{word:null,recite:t}}:null;renderOpeners();if(!$('#surahView').hidden)openerToggles();if(!$('#juzView').hidden)jOpeners();},()=>{}));
+  for(const key of ['istiadha','basmala'])unsubData.push(FB.onSnapshot(FB.doc(FB.db,'meta','bs_'+key),d=>{const t=d.exists()?trackFromDoc(d.data().track):null;OP[key]=t?{id:key,text:OPENERS[key].text,tracks:{word:null,recite:t}}:null;renderOpeners();if(!$('#surahView').hidden)openerToggles();if(!$('#juzView').hidden)jOpeners();},()=>{}));
   unsubData.push(FB.onSnapshot(FB.doc(FB.db,'config','settings'),d=>{settings=Object.assign({kidRepeat:3},d.exists()?d.data():{});if(!$('#panelView').hidden&&pTab==='set')renderSettings();},()=>{}));
   if(role==='admin'||role==='recorder')unsubData.push(FB.onSnapshot(FB.collection(FB.db,'drafts'),snap=>{draftsMap={};
-    snap.forEach(d=>{const x=d.data();draftsMap[d.id]={word:trackFromDoc(x.word),recite:trackFromDoc(x.recite)};});attachDrafts();renderList();},()=>{}));
+    snap.forEach(d=>{if(!d.id.startsWith('bs_'))return;const x=d.data();draftsMap[d.id.slice(3)]={word:trackFromDoc(x.word),recite:trackFromDoc(x.recite)};});attachDrafts();renderList();},()=>{}));
 }
 function lastCodeWorked(){try{return localStorage.getItem('tikrar-joined')==='1'}catch(e){return false}}
 async function joinWithCode(){const code=$('#gateCode').value.trim();if(!code){toast('Type the passcode.');return;}
@@ -1180,7 +1184,7 @@ $('#importIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.ta
 const OPENERS={istiadha:{name:"A'udhu billahi",text:'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ'},basmala:{name:'Bismillah',text:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'}};
 async function saveOpener(key,blob,quiet){
   if(CLOUD){if(STUDENT||!me)return;const old=OP[key]&&OP[key].tracks.recite;const t=await uploadTrack(key,'recite',blob);
-    await FB.setDoc(FB.doc(FB.db,'meta',key),{track:trackToDoc(t),updated:Date.now()});
+    await FB.setDoc(FB.doc(FB.db,'meta','bs_'+key),{track:trackToDoc(t),updated:Date.now()});
     if(old&&old.path&&old.path!==t.path)FB.deleteObject(FB.ref(FB.st,old.path)).catch(()=>{});}
   else{let a=blob;if(blob.recorded){const buf=await decode(blob);if(buf)a=toWav(buf);}
     OP[key]={id:key,special:true,text:OPENERS[key].text,created:0,tracks:{word:null,recite:{audio:a,marks:null}}};await putVerse(OP[key]);renderOpener(key);}
@@ -1521,20 +1525,20 @@ async function addSurahs(nums){if(adding||role!=='admin')return;adding=true;cons
   finally{adding=false;for(const id of ['#addAmma','#addOneBtn'])$(id).disabled=false;}}
 onTap($('#addAmma'),()=>{const a=[];for(let n=78;n<=114;n++)a.push(n);addSurahs(a);});
 onTap($('#addOneBtn'),()=>{const i=surahInfo($('#addOne').value);if(!i){toast('Type a surah name or number, like Al-Mulk or 67.');return;}addSurahs([i.n]);});
-function renderReciters(){$('#ownName').value=settings.ownName||'';const box=$('#recList2');box.innerHTML='';
+function renderReciters(){$('#ownName').value=settings.bsName||'';const box=$('#recList2');box.innerHTML='';
   for(const [name,note] of [[ownName()+' (you)','Your recordings. Students hear these first.'],["Al-Husary · Mu'allim",'Slow teaching recitation, ayah by ayah from EveryAyah. Plays where you have no recording.']]){
     const r=document.createElement('div');r.className='recitem';const w=document.createElement('div');w.className='who';const b=document.createElement('b');b.textContent=name;
     const n=document.createElement('span');n.className='note';n.textContent=note;w.append(b,n);r.append(w);box.append(r);}}
 onTap($('#ownNameSave'),async()=>{const v=$('#ownName').value.trim();if(!v){toast('Type your name.');return;}
-  try{await FB.setDoc(FB.doc(FB.db,'config','settings'),{...settings,ownName:v,updated:Date.now()});settings.ownName=v;renderReciters();toast('Saved. Students see you as '+v+'.');}catch(e){toast("Couldn't save: "+(e.code||'error'));}});
+  try{await FB.setDoc(FB.doc(FB.db,'config','settings'),{...settings,bsName:v,updated:Date.now()});settings.bsName=v;renderReciters();toast('Saved. Students see you as '+v+'.');}catch(e){toast("Couldn't save: "+(e.code||'error'));}});
 
 /* ---------- student screen for kids ---------- */
-function kOk(v){return extAvail(v);} // Bosnian app: Al-Husary only
+function kOk(v){return hasPub(v)||extAvail(v);}
 function kVerses(name){return (bySurah(verses).get(name)||[]).filter(kOk);}
-let kidRec='own';try{kidRec=localStorage.getItem('tikrar-kid-rec')||'own';}catch(e){}
+let kidRec='own';try{kidRec=localStorage.getItem('tikrarbs-kid-rec')||'own';}catch(e){}
 function renderKidRec(){const box=$('#kidRec');box.innerHTML='';for(const [k,l] of [['own',ownName()],['hm','Al-Husary']]){const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',kidRec===k);
-  onTap(b,()=>{kidRec=k;try{localStorage.setItem('tikrar-kid-rec',k)}catch(e){}renderKidRec();});box.append(b);}}
-function kTrack(v,kind){return extTrack(v,'hm');}
+  onTap(b,()=>{kidRec=k;try{localStorage.setItem('tikrarbs-kid-rec',k)}catch(e){}renderKidRec();});box.append(b);}}
+function kTrack(v,kind){const hm=extTrack(v,'hm');if(kidRec==='hm'&&hm)return hm;const own=kind==='words'?(v.tracks.word||v.tracks.recite):(v.tracks.recite||v.tracks.word);return own||hm;}
 function renderKidHome(){renderKidRec();const box=$('#kidList');box.innerHTML='';const groups=byJuz(verses.filter(kOk));let i=0;
   if(!groups.size){const e=document.createElement('div');e.className='empty';e.style.gridColumn='1/-1';e.textContent=dataOk?'No surahs yet. Ask your teacher.':'Loading…';box.append(e);return;}
   const multi=groups.size>1;
@@ -1557,7 +1561,7 @@ function renderKid(){const list=kVerses(kName);if(!list.length){showHome();retur
   box.classList.toggle('notl',!bsPref('tl'));renderTr(v);
   if(v.ayah!=null){const n=document.createElement('span');n.className='anum';n.textContent='﴿'+arNum(v.ayah)+'﴾';box.append(n);}
   $('#kPrev').disabled=kIdx===0;$('#kNext').disabled=kIdx>=list.length-1;$('#kWords').disabled=!kTrack(v,'words');
-  const t=kTrack(v,'listen');$('#kWho').textContent=t?'Recited by Al-Husary':'';kIdle();}
+  const t=kTrack(v,'listen');$('#kWho').textContent=!t?'':t.ext?(kidRec==='hm'?'Recited by Al-Husary':'Recited by Al-Husary · '+ownName()+" hasn't recorded this ayah yet"):'Recited by '+ownName();kIdle();}
 function kMarks(v,t){const n=words(v.text).length;if(t.marks&&t.marks.length===n)return t.marks;if(!t._km)t._km=t.ext&&!t.env?lenSplit(t.duration||0,words(v.text)):autoFind(t.env,t.duration||0,n);return t._km;}
 function kPaint(i){document.querySelectorAll('#kAyah .w').forEach((el,j)=>el.classList.toggle('now',j===i));}
 function kIdle(){kMode=null;const L=$('#kListen'),W=$('#kWords');if(L)L.textContent='▶ Listen';if(W)W.textContent='Word by word';kPaint(-1);}
@@ -1741,7 +1745,9 @@ const dlBtn=$('#dlBtn');dlBtn.hidden=!('caches' in window);
 function dlLabel(){let d=false;try{d=localStorage.getItem('tikrarbs-offline')==='1'}catch(e){}dlBtn.textContent=d?'Downloaded ✓':'Download';}
 dlLabel();
 function allAudioJobs(){const jobs=[];
-  for(const v of verses){if(extAvail(v)){const t=extTrack(v,'hm');if(t)jobs.push(()=>Promise.resolve(t.url));}}
+  for(const v of verses){for(const k of ['word','recite']){const t=v.tracks&&v.tracks[k];if(t)jobs.push(()=>trackUrl(t));}
+    if(extAvail(v)){const t=extTrack(v,'hm');if(t)jobs.push(()=>Promise.resolve(t.url));}}
+  for(const key of ['istiadha','basmala']){const t=OP[key]&&OP[key].tracks.recite;if(t)jobs.push(()=>trackUrl(t));}
   return jobs;}
 async function saveAllTr(){const ns=new Set();for(const v of verses){const n=surahNum(v);if(n)ns.add(n);}let bad=0;for(const n of ns){try{await fetchTr(n);}catch(e){bad++;}}return bad;}
 async function saveOne(cache,url){if(await cache.match(url))return;
